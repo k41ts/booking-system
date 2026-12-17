@@ -79,7 +79,7 @@ function Detail({ booking: b, resources, onDone }: { booking: Booking; resources
       <div className="flex flex-wrap items-center gap-2">
         <Badge className={STATUS_BADGE[status]}>{STATUS_LABEL[status]}</Badge>
         <Badge className="bg-stone-100 text-stone-700">{SOURCE_LABEL[b.source]}</Badge>
-        {b.seriesId && <Badge className="bg-violet-100 text-violet-800">Rutin mingguan</Badge>}
+        {b.seriesId && <Badge className="bg-[#ebedee] text-[#353736]">Rutin mingguan</Badge>}
         {b.discounts?.some((d) => d.kind === "member") && <Badge className="bg-brand-soft text-stone-800">Member</Badge>}
         {due > 0 && ["confirmed", "checked_in", "completed"].includes(status) && (
           <Badge className="bg-amber-100 text-amber-800">Kurang {formatRupiah(due)}</Badge>

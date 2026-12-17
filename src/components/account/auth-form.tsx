@@ -62,12 +62,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <main id="main" className="flex flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-6 flex justify-center" aria-label="Kembali ke beranda">
+        <Link href="/" className="mb-8 flex justify-center" aria-label="Kembali ke beranda">
           <BrandMark />
         </Link>
         <Card className="p-6">
-          <h1 className="text-lg font-semibold">{mode === "login" ? "Masuk" : "Buat akun"}</h1>
-          <p className="mt-1 text-sm text-stone-500">
+          <h1 className="text-xl font-semibold tracking-tight">{mode === "login" ? "Masuk" : "Buat akun"}</h1>
+          <p className="mt-1 text-sm text-stone-600">
             {mode === "login"
               ? "Lihat semua booking kamu di satu tempat."
               : "Nama dan nomor HP otomatis terisi tiap kali booking, dan semua booking tersimpan di akun."}
@@ -103,14 +103,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </form>
           <p className="mt-4 text-center text-sm text-stone-600">
             {mode === "login" ? "Belum punya akun? " : "Sudah punya akun? "}
-            <Link href={otherHref} className="font-medium text-brand underline">
+            <Link href={otherHref} className="font-medium text-stone-900 underline underline-offset-2">
               {mode === "login" ? "Daftar" : "Masuk"}
             </Link>
           </p>
         </Card>
-        <p className="mt-4 text-center text-xs text-stone-500">
+        <p className="mt-6 text-center text-sm text-stone-600">
           Pemilik usaha?{" "}
-          <Link href="/mitra" className="underline">
+          <Link href="/mitra" className="text-stone-900 underline underline-offset-2">
             Gabung jadi mitra
           </Link>
         </p>

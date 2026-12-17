@@ -36,7 +36,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Notifikasi WhatsApp</h1>
+        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Notifikasi WhatsApp</h1>
         <p className="text-sm text-stone-600">
           Pesan otomatis ke pelanggan. Mode demo: pesan <strong>tidak benar-benar dikirim</strong>, hanya dicatat di sini.
         </p>
@@ -71,7 +71,7 @@ export default function NotificationsPage() {
           </Card>
           {current && (
             <div className="lg:sticky lg:top-20 lg:self-start">
-              <div className="overflow-hidden rounded-2xl border border-stone-200 shadow-sm">
+              <div data-ui className="overflow-hidden rounded-xl border border-stone-200">
                 <div className="flex items-center gap-3 bg-emerald-700 px-4 py-3 text-white">
                   <span className="flex size-8 items-center justify-center rounded-full bg-white/20 text-sm font-semibold">
                     {current.toName.slice(0, 1).toUpperCase()}

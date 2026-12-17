@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PublicHeader } from "@/components/public-header";
+import { PublicFooter, PublicHeader } from "@/components/public-header";
 import { ClientOnly, PageLoading } from "@/components/ui";
 import { BookingStatusView } from "./booking-status";
 
@@ -14,6 +14,7 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
           </ClientOnly>
         </Suspense>
       </main>
+      <PublicFooter />
     </>
   );
 }

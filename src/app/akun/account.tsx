@@ -30,7 +30,7 @@ export function Account() {
     return (
       <Card className="p-6 text-sm">
         <p>Kamu masuk dengan akun mitra. Booking pelangganmu ada di dashboard.</p>
-        <Link href="/admin" className="mt-3 inline-block font-medium text-brand underline">
+        <Link href="/admin" className="mt-3 inline-block font-medium text-stone-900 underline underline-offset-2">
           Buka dashboard
         </Link>
       </Card>
@@ -64,7 +64,7 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
     <div className="space-y-8">
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Halo, {profile.data?.name?.split(" ")[0] ?? "kamu"}</h1>
+          <h1 className="text-[28px] leading-9 font-semibold tracking-tight">Halo, {profile.data?.name?.split(" ")[0] ?? "kamu"}</h1>
           <p className="text-sm text-stone-600">
             {email}
             {profile.data?.phone && ` · ${profile.data.phone}`}
@@ -83,18 +83,18 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
       {(editing || !profile.data) && <ProfileForm initial={profile.data} onDone={() => setEditing(false)} />}
 
       <section aria-labelledby="upcoming" className="space-y-3">
-        <h2 id="upcoming" className="font-semibold">
+        <h2 id="upcoming" className="text-base font-semibold">
           Akan datang <span className="font-normal text-stone-500">{upcoming.length}</span>
         </h2>
         {upcoming.length === 0 ? (
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm text-stone-600">
             Belum ada jadwal. Cari lapangan, meja, atau kursi yang kosong hari ini.
-            <Link href="/" className="font-medium text-brand underline">
+            <Link href="/" className="font-medium text-stone-900 underline underline-offset-2">
               Cari tempat
             </Link>
           </Card>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200">
             {upcoming.map((b) => (
               <BookingRow key={b.id} b={b} venue={venue(b)} />
             ))}
@@ -104,10 +104,10 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
 
       {past.length > 0 && (
         <section aria-labelledby="history" className="space-y-3">
-          <h2 id="history" className="font-semibold">
+          <h2 id="history" className="text-base font-semibold">
             Riwayat <span className="font-normal text-stone-500">{past.length}</span>
           </h2>
-          <ul className="space-y-3">
+          <ul className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200">
             {past.map((b) => (
               <BookingRow key={b.id} b={b} venue={venue(b)} />
             ))}
@@ -115,7 +115,7 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
         </section>
       )}
 
-      <p className="text-xs text-stone-500">
+      <p className="text-sm text-stone-600">
         Booking yang dibuat sebelum masuk akun tidak muncul di sini. Cek lewat{" "}
         <Link href="/cek-booking" className="underline">
           kode booking
@@ -129,8 +129,8 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
 function BookingRow({ b, venue }: { b: Booking; venue: ReturnType<typeof useVenues>["venues"][number] | undefined }) {
   return (
     <li>
-      <Link href={`/booking/${b.id}`} className="flex gap-4 rounded-xl border border-stone-200 bg-white p-3 hover:border-stone-400">
-        <Photo src={venue?.branch.imageUrl || venue?.business.coverUrl} width={96} className="size-20 shrink-0 rounded-lg sm:size-24" />
+      <Link href={`/booking/${b.id}`} className="flex gap-4 bg-white p-4 transition-colors hover:bg-stone-50">
+        <Photo src={venue?.branch.imageUrl || venue?.business.coverUrl} width={96} className="size-16 shrink-0 rounded-md sm:size-20" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={STATUS_BADGE[b.status]}>{STATUS_LABEL[b.status]}</Badge>
@@ -144,7 +144,7 @@ function BookingRow({ b, venue }: { b: Booking; venue: ReturnType<typeof useVenu
             {formatDateId(b.date)}, {b.startTime}–{b.endTime}
           </p>
         </div>
-        <p className="hidden shrink-0 self-center text-right text-sm font-semibold sm:block">{formatRupiah(b.total)}</p>
+        <p className="hidden shrink-0 self-center text-right text-sm font-medium tabular-nums sm:block">{formatRupiah(b.total)}</p>
       </Link>
     </li>
   );

@@ -61,3 +61,5 @@ graphify-out/
 # Firebase service account keys (never commit)
 service-account*.json
 *-firebase-adminsdk-*.json
+
+.taste-skill/

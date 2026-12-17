@@ -1,18 +1,42 @@
 @import "tailwindcss";
 
+/* Framed-sheet style (DESIGN.md): neutral chrome, a white sheet, colour on data.
+   The stone scale is remapped to the style's cool greys so every screen shares
+   one set of surfaces, lines and text tiers. */
 :root {
-  --brand: #15803d;
-  --background: #f7f7f5;
-  --foreground: #1c1917;
+  --brand: #1b6c80;
+  --background: #ffffff;
+  --foreground: #131416;
+  --frame: #f6f8f9;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme {
+  --color-stone-50: #f9fbfc;
+  --color-stone-100: #f1f3f5;
+  --color-stone-200: #e8eaec;
+  --color-stone-300: #cdced1;
+  --color-stone-400: #9b9ea2;
+  --color-stone-500: #66696c;
+  --color-stone-600: #5d5f60;
+  --color-stone-700: #3c3e40;
+  --color-stone-800: #232527;
+  --color-stone-900: #131416;
+  --color-stone-950: #0b0c0d;
+
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
 }
 
 @theme inline {
   --color-brand: var(--brand);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-frame: var(--frame);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
 }
 
 /* Mobile baseline: no tap flash, no font inflation, no double-tap delay. */
@@ -35,6 +59,8 @@ summary {
 }
 
 body {
+  font-size: 14px;
+  line-height: 20px;
   background: var(--background);
   color: var(--foreground);
   caret-color: var(--brand);

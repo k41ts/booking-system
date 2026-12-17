@@ -47,7 +47,7 @@ export function render(event: NotifyEvent, b: Booking, ctx: { business: string; 
     case "booking_pending":
       return `${head} booking kamu sudah kami tahan. Selesaikan pembayaran ${formatRupiah(b.paymentPlan === "full" ? b.total : b.dpAmount)} dalam 15 menit ya.\n\n${detail}\n\n${link(b)}`;
     case "booking_confirmed":
-      return `${head} booking kamu *terkonfirmasi* ✅\n\n${detail}\nDibayar: ${formatRupiah(b.paidAmount)}${due > 0 ? `\nSisa di lokasi: ${formatRupiah(due)}` : ""}\n\nTunjukkan kode ini ke kasir. ${link(b)}`;
+      return `${head} booking kamu *terkonfirmasi* ✅\n\n${detail}\nDibayar: ${formatRupiah(b.paidAmount)}${due > 0 ? `\nSisa di lokasi: ${formatRupiah(due)}` : ""}\n\nTunjukkan kode ini ke kasir. ${link(b)}`; // WhatsApp message text, not UI. taste-skill-ignore
     case "booking_cancelled":
       return `${head} booking *${b.code}* (${when}) sudah dibatalkan.${b.cancelReason ? `\nAlasan: ${b.cancelReason}` : ""}`;
     case "booking_rescheduled":

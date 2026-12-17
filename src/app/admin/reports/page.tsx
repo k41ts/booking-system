@@ -48,7 +48,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="mr-auto text-xl font-semibold tracking-tight">Laporan</h1>
+        <h1 className="mr-auto text-[22px] leading-7 font-semibold tracking-tight">Laporan</h1>
         {s.can("owner") && (
           <Field label="Cakupan">
             <Select value={scope} onChange={(e) => setScope(e.target.value as Scope)} className="w-44">
@@ -236,12 +236,12 @@ function Report({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-lg border border-stone-200 lg:grid-cols-4 [&>div]:border-stone-200 max-lg:[&>div:nth-child(-n+2)]:border-b max-lg:[&>div:nth-child(even)]:border-l lg:[&>div+div]:border-l">
         <Stat label="Pendapatan (booking jadi)" value={formatRupiah(m.revenue)} sub={`${formatRupiah(m.collected)} sudah diterima`} />
         <Stat label="Booking" value={m.count.toLocaleString("id-ID")} sub={`rata-rata ${formatRupiah(avg)}`} />
         <Stat label="Okupansi" value={pct(m.occupancy)} sub={`${m.soldSlots.toLocaleString("id-ID")} dari ${m.sellable.toLocaleString("id-ID")} slot`} />
         <Stat label="Batal / tidak dibayar" value={pct(m.lostRate)} sub={`${m.lost} booking · refund ${formatRupiah(m.refunded)}`} />
-      </div>
+      </dl>
 
       <Card className="p-4">
         <ChartTitle title="Pendapatan per hari" sub="Booking yang terkonfirmasi, menurut tanggal jadwal" />
@@ -324,18 +324,18 @@ function Report({
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <Card className="p-4">
-      <p className="text-xs text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-stone-500">{sub}</p>}
-    </Card>
+    <div className="px-4 py-3.5 sm:px-5">
+      <dt className="text-sm text-stone-600">{label}</dt>
+      <dd className="mt-1 text-2xl font-medium tracking-tight tabular-nums">{value}</dd>
+      {sub && <dd className="mt-0.5 truncate text-xs text-stone-500">{sub}</dd>}
+    </div>
   );
 }
 
 function ChartTitle({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="mb-3">
-      <h2 className="text-sm font-medium text-stone-800">{title}</h2>
+      <h2 className="text-sm font-semibold text-stone-900">{title}</h2>
       {sub && <p className="text-xs text-stone-500">{sub}</p>}
     </div>
   );
@@ -486,7 +486,7 @@ function Heatmap({ heat, hourMin, hourMax }: { heat: Map<string, number>; hourMi
       </p>
       <div className="mt-1 flex items-center gap-2 text-[11px] text-stone-500">
         Sepi
-        <span className="h-2 w-24 rounded-full" style={{ background: "linear-gradient(90deg, color-mix(in oklab, var(--brand) 15%, white), var(--brand))" }} />
+        <span className="h-2 w-24 rounded-full" /* heatmap scale legend; taste-skill-ignore */ style={{ background: "linear-gradient(90deg, color-mix(in oklab, var(--brand) 15%, white), var(--brand))" }} />
         Ramai (maks {max})
       </div>
     </div>

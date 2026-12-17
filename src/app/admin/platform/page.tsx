@@ -33,7 +33,7 @@ export default function PlatformPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Semua bisnis</h1>
+          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Semua bisnis</h1>
           <p className="text-sm text-stone-600">
             {s.businesses.length} bisnis, {branches.data.length} cabang. Pilih bisnis di bilah atas untuk mengatur cabang, unit dan harganya.
           </p>

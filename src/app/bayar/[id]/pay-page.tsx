@@ -77,7 +77,7 @@ export function PayPage({ paymentId }: { paymentId: string }) {
         <span className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800">Simulasi · tanpa uang sungguhan</span>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
         <div className="border-b border-stone-100 p-5">
           <p className="text-sm text-stone-500">{charge.merchant}</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums" data-testid="pay-amount">

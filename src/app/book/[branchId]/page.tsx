@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PublicHeader } from "@/components/public-header";
+import { PublicFooter, PublicHeader } from "@/components/public-header";
 import { ClientOnly, PageLoading } from "@/components/ui";
 import { BookingFlow } from "./booking-flow";
 
@@ -14,6 +14,7 @@ export default function BookPage({ params }: { params: Promise<{ branchId: strin
           </ClientOnly>
         </Suspense>
       </main>
+      <PublicFooter />
     </>
   );
 }

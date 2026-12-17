@@ -4,30 +4,30 @@ Record of design decisions. Read this before changing the UI.
 
 ## Direction
 
-Operate-mode product UI: a booking tool customers finish in under a minute and a dashboard staff use all day. Calm warm-neutral surfaces, one brand colour, no ornament. Marketplace: the platform shell (header, home, /mitra, /akun) uses the marketplace colour from `settings/brand` (Slotku, `#0f766e`). Each business carries its own `primaryColor`; `BusinessProvider` sets `--brand` on a wrapper, so the booking flow, the status page and the dashboard take that business's colour. Nothing may hardcode a business's look.
+SaaS product UI in the "framed sheet" style (design-taste-frontend app draw, seed 877622706): a tinted L-frame (228px sidebar + 48px top bar on `--frame`, no rule between them) holds the content on a white sheet inset 8px right and bottom, radius 16, 1px border, no shadow. Colour goes on data (bookings, status, charts, the "now" line), not on chrome: primary buttons are near-black, the active nav item and selected pills are neutral grey. Each business carries its own `primaryColor`; `BusinessProvider` sets `--brand` on a wrapper, so the booking flow, the status page and the dashboard data take that business's colour. Slotku's own brand is `#1b6c80`. Nothing may hardcode a business's look.
 
 ## Colour
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--brand` | from settings (default `#15803d`) | primary actions, selection, focus ring, charts |
-| `.bg-brand-soft` | `color-mix(brand 10%, white)` | selected cards, active nav, QR panel |
-| `--background` | `#f7f7f5` | page |
-| `--foreground` | `#1c1917` (stone-900) | text |
-| Surfaces | white cards, `stone-200` borders | |
-| Secondary text | `stone-500` minimum (`stone-400` fails 4.5:1 and is not used for text) | |
+| `--frame` | `#f6f8f9` | sidebar and top bar ground |
+| stone scale (remapped in `@theme`) | 50 `#f9fbfc` · 100 `#f1f3f5` · 200 `#e8eaec` (borders) · 300 `#cdced1` (controls) · 500 `#66696c` · 600 `#5d5f60` (muted text) · 900 `#131416` (ink, primary button) | everything neutral |
+| `--brand` | per business, default `#1b6c80` | selection inside data, booking edges, now line, charts |
+| `.bg-brand-soft` | `color-mix(brand 10%, white)` | checked-in bookings, selected unit/service |
+| positive | `#1e7b4f` text · pill `#dcfae5`/`#04250e` | open now, discounts, confirmed |
+| negative | `#c4242a` · pill `#ffedea`/`#831c1e` | cancelled, refund, full |
+| warning | pill `#fffbeb`/`#92400e`; held slot dashed `#d9a441` on `#fffdf5` | waiting for payment |
+| neutral pill | `#ebedee`/`#353736` | done, source, weekly series |
 
-Status colours are fixed and never reused for anything else: amber = waiting for payment / held, emerald = confirmed, sky = checked in / in progress, stone = done or closed, red = cancelled, refund needed, errors.
-
-Charts are single-series in the brand colour; the heatmap is one hue from 15% to 100% brand. Every chart has the value in text or a table view.
+Calendar cells encode state by form, not only colour: pending = dashed amber, confirmed = white with a 3px inset brand edge, checked in = brand-soft with the edge, completed = grey, conflict = red outline, blocked = hatching. Charts are single-series in the brand colour; the heatmap is one hue (its legend is the only gradient). No violet, no gradients, no glass.
 
 ## Type
 
-Geist Sans (UI), Geist Mono only for data: booking codes, VA numbers, voucher codes. Numbers in tables, prices, times and dates use tabular figures. Headings `text-balance`. Scale in practice: page title `text-xl`/`text-2xl` semibold, section `text-sm font-medium`, body `text-sm`, meta `text-xs`. No uppercase eyebrow labels.
+IBM Plex Sans 400/500/600 (UI), IBM Plex Mono only for booking codes, VA numbers and voucher codes. Body 14px/20px. Page title 22px semibold (public hero 34–44px, booking page 28px), section 16px semibold, KPI 24–28px medium, small 12px. Tabular figures on every number. No eyebrows, no index numbers.
 
 ## Shape, depth, spacing
 
-Radius: `rounded-lg` controls, `rounded-xl` cards and slot buttons, `rounded-2xl` modals and the payment card. Depth comes from borders; shadows only where something floats (modal, calendar booking block on hover), always with offset and blur. Status is shown by fill + 1px border; no thick coloured side borders. Spacing on Tailwind's 4px scale; cards `p-4`/`p-5`, page gutters `px-4`, `lg:p-6` in the dashboard.
+Radius: controls 6px (`rounded-md`), cards and photos 8px (`rounded-lg`), modals 12px, the dashboard sheet 16px. Flat surfaces, no shadows at rest; only menus, tooltips and dialogs float. KPIs sit in one bordered strip split by dividers, never as separate cards with icons. Tables are rules and alignment: grey 12px headers, right-aligned tabular numbers. Gaps and padding 24px in the dashboard; controls 32–36px high.
 
 ## Icons
 
@@ -53,7 +53,7 @@ All of it sits inside `prefers-reduced-motion: no-preference`. Hover styles rely
 
 ## Home (public)
 
-A marketplace, not a landing page. Left-aligned question headline ("Mau main, nyanyi, atau potong rambut hari ini?"), search box + city select (URL params `q`, `kategori`, `kota`), then a horizontal rail of photo category tiles with a count, then the venue grid (3 / 2 / 1 columns). A venue card is a 4:3 photo with the category chip, business name, branch · area · city (deduped), "mulai" price and today's hours with an open-now dot. Open venues sort first. One dark partner band at the end linking to /mitra. No invented stats, no feature cards, no testimonials.
+A marketplace, not a landing page. Hero on a 12-column grid: headline "Cari jam kosong, langsung booking." with a subline from real counts and one integrated search bar (query + city + "Cari"; URL params `q`, `kategori`, `kota`), beside a 2x2 photo mosaic of categories with captions under the photos (hidden on phones). Then an underline tab row of categories with counts, a results line, and the venue grid (3 / 2 / 1). A venue card is a 3:2 photo, business name, branch · area · city (deduped), "mulai" price per unit, and a meta line with the category and today's hours with an open-now dot. One dark partner band links to /mitra. `PublicFooter` closes every public page. /mitra shows a real calendar fragment (`data-ui`) instead of stock pictures.
 
 ## Photos
 

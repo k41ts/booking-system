@@ -123,7 +123,7 @@ test("partners sign in from the public header via /mitra and /login", async ({ p
   await page.locator('input[name="password"]').fill("demo12345");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByText("Okupansi")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kalender", level: 1 })).toBeVisible();
   // Signed in already: /login goes straight to the dashboard.
   await page.goto("/login");
   await expect(page).toHaveURL(/\/admin$/);

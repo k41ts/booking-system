@@ -1,4 +1,4 @@
-import { PublicHeader } from "@/components/public-header";
+import { PublicFooter, PublicHeader } from "@/components/public-header";
 import { LookupForm } from "./lookup-form";
 
 export default function CekBookingPage() {
@@ -10,6 +10,7 @@ export default function CekBookingPage() {
         <p className="mt-1 text-sm text-stone-600">Masukkan kode booking dan nomor HP yang dipakai saat booking.</p>
         <LookupForm />
       </main>
+      <PublicFooter />
     </>
   );
 }

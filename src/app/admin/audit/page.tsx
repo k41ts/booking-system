@@ -27,7 +27,7 @@ export default function AuditPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">Log aktivitas</h1>
+      <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Log aktivitas</h1>
       <p className="text-sm text-stone-600">200 aktivitas terakhir: siapa melakukan apa, kapan.</p>
       {logs.error && <Alert>{logs.error.message}</Alert>}
       {logs.loading ? (

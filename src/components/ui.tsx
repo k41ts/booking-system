@@ -26,8 +26,8 @@ export function ClientOnly({ children }: { children: ReactNode }) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:brightness-110 disabled:brightness-100",
-  secondary: "bg-white text-stone-800 border border-stone-300 hover:bg-stone-50",
+  primary: "bg-stone-900 text-white hover:bg-stone-800",
+  secondary: "bg-white text-stone-900 border border-stone-300 hover:bg-stone-50",
   ghost: "text-stone-700 hover:bg-stone-100",
   danger: "bg-white text-red-700 border border-red-300 hover:bg-red-50",
 };
@@ -41,10 +41,10 @@ export const Button = forwardRef<
       ref={ref}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[transform,background-color,border-color,filter] duration-150 select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-[transform,background-color,border-color] duration-150 select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
         size === "sm" && "h-8 px-3 text-sm",
-        size === "md" && "h-10 px-4 text-sm",
-        size === "lg" && "h-12 px-5 text-base",
+        size === "md" && "h-9 px-3.5 text-sm",
+        size === "lg" && "h-11 px-5 text-[15px]",
         VARIANTS[variant],
         className,
       )}
@@ -59,7 +59,7 @@ export const Button = forwardRef<
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-stone-700">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-stone-900">{label}</span>
       {children}
       {error ? (
         <span className="mt-1 block text-xs text-red-600">{error}</span>
@@ -74,7 +74,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 const widthDefault = (className?: string) => !/(^|\s)w-/.test(className ?? "") && "w-full";
 
 const inputCls =
-  "rounded-lg border border-stone-300 bg-white px-3 h-10 text-base sm:text-sm text-stone-900 placeholder:text-stone-500 outline-none transition-[border-color,box-shadow] focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none disabled:bg-stone-100 disabled:text-stone-500";
+  "rounded-md border border-stone-300 bg-white px-3 h-9 text-base sm:text-sm text-stone-900 placeholder:text-stone-500 outline-none transition-[border-color,box-shadow] focus-visible:border-stone-900 focus-visible:ring-2 focus-visible:ring-stone-900/10 focus-visible:outline-none disabled:bg-stone-100 disabled:text-stone-500";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
@@ -88,12 +88,12 @@ export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectEl
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-xl border border-stone-200 bg-white", className)}>{children}</div>;
+  return <div className={cx("rounded-lg border border-stone-200 bg-white", className)}>{children}</div>;
 }
 
 export function Badge({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", className)}>
+    <span className={cx("inline-flex flex-none items-center rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap", className)}>
       {children}
     </span>
   );
@@ -124,7 +124,7 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "info" | 
     warning: "border-amber-200 bg-amber-50 text-amber-900",
   };
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-lg border px-3 py-2 text-sm", tones[tone])}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-md border px-3 py-2 text-sm", tones[tone])}>
       {children}
     </div>
   );
@@ -157,14 +157,14 @@ export function Modal({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cx(
-        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] rounded-2xl bg-white p-0 text-stone-900 shadow-[0_12px_40px_rgb(0_0_0/0.18)]",
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] rounded-xl border border-stone-200 bg-white p-0 text-stone-900 shadow-[0_16px_48px_rgb(0_0_0/0.16)]",
         wide ? "max-w-2xl" : "max-w-md",
       )}
     >
       {open && (
         <div className="p-5">
           <div className="mb-4 flex items-start justify-between gap-4">
-            <h2 className="text-lg font-semibold">{title}</h2>
+            <h2 className="text-base font-semibold">{title}</h2>
             <button onClick={onClose} className="-m-1 rounded-md p-2 text-stone-600 hover:bg-stone-100" aria-label="Tutup">
               <IconClose size={18} />
             </button>

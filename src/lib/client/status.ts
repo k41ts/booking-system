@@ -10,25 +10,26 @@ export const STATUS_LABEL: Record<BookingStatus, string> = {
   payment_conflict: "Perlu refund",
 };
 
+// Pale tint with dark ink of the same hue; full colour only for the rare call to action.
 export const STATUS_BADGE: Record<BookingStatus, string> = {
-  pending_payment: "bg-amber-100 text-amber-800",
-  confirmed: "bg-emerald-100 text-emerald-800",
-  checked_in: "bg-sky-100 text-sky-800",
-  completed: "bg-stone-200 text-stone-700",
-  cancelled: "bg-red-100 text-red-700",
-  expired: "bg-stone-100 text-stone-500",
-  payment_conflict: "bg-red-600 text-white",
+  pending_payment: "bg-[#fffbeb] text-[#92400e] ring-1 ring-inset ring-[#fde68a]",
+  confirmed: "bg-[#dcfae5] text-[#04250e]",
+  checked_in: "bg-[#e3f1f4] text-[#12495a]",
+  completed: "bg-[#ebedee] text-[#353736]",
+  cancelled: "bg-[#ffedea] text-[#831c1e]",
+  expired: "bg-[#f1f3f5] text-[#5d5f60]",
+  payment_conflict: "bg-[#c4242a] text-white",
 };
 
-/** Calendar cell colours. */
+/** Calendar marks: every kind of booking reads apart at a glance. */
 export const STATUS_CELL: Record<BookingStatus, string> = {
-  pending_payment: "bg-amber-50 border-amber-300 text-amber-900",
-  confirmed: "bg-emerald-50 border-emerald-400 text-emerald-900",
-  checked_in: "bg-sky-50 border-sky-400 text-sky-900",
-  completed: "bg-stone-100 border-stone-300 text-stone-600",
-  cancelled: "bg-white border-stone-200 text-stone-400",
-  expired: "bg-white border-stone-200 text-stone-400",
-  payment_conflict: "bg-red-50 border-red-500 text-red-800",
+  pending_payment: "bg-[#fffdf5] border-dashed border-[#d9a441] text-[#7a3a0c]",
+  confirmed: "bg-white border-stone-300 text-stone-900 shadow-[inset_3px_0_0_var(--brand)]",
+  checked_in: "bg-brand-soft border-brand/40 text-stone-900 shadow-[inset_3px_0_0_var(--brand)]",
+  completed: "bg-[#f1f3f5] border-transparent text-stone-600",
+  cancelled: "bg-white border-stone-200 text-stone-500",
+  expired: "bg-white border-stone-200 text-stone-500",
+  payment_conflict: "bg-[#fff5f4] border-[#c4242a] text-[#831c1e]",
 };
 
 export const ACTIVE_STATUSES: BookingStatus[] = ["pending_payment", "confirmed", "checked_in", "completed", "payment_conflict"];

@@ -6,6 +6,6 @@ export const DEFAULT_BRAND: Brand = {
   businessName: DEFAULT_BRAND_NAME,
   tagline: "Lapangan, meja biliar, studio, sampai kursi barbershop. Cari jadwal kosong, bayar, beres.",
   logoUrl: "",
-  primaryColor: "#0f766e",
+  primaryColor: "#1b6c80",
   whatsapp: "",
 };

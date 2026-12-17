@@ -33,7 +33,7 @@ export default function MasterPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Cabang & harga</h1>
+        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Cabang & harga</h1>
         {s.can("platform") && (
           <Button size="sm" variant="secondary" onClick={() => setCreatingBranch(true)}>
             <IconPlus /> Cabang baru
@@ -534,7 +534,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={cx("rounded-full border px-3 py-1 text-xs", on ? "border-brand bg-brand text-white" : "border-stone-300 text-stone-700")}
+      className={cx("rounded-full border px-3 py-1 text-xs", on ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 text-stone-700")}
     >
       {children}
     </button>

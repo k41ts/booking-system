@@ -11,7 +11,7 @@ import { useNow } from "@/lib/client/hooks";
 import { STATUS_CELL, STATUS_LABEL } from "@/lib/client/status";
 import { effectiveStatus } from "@/lib/booking/status";
 import { slotStartsForDate } from "@/lib/booking/availability";
-import { addDays, formatDateId, formatRupiah, jakartaNow, toMinutes } from "@/lib/time";
+import { addDays, formatDateId, formatRupiah, fromMinutes, jakartaNow, toMinutes } from "@/lib/time";
 import type { BookingStatus } from "@/lib/types";
 import { IconChevronLeft, IconChevronRight, IconPlus, IconRepeat } from "@/components/icons";
 
@@ -53,30 +53,45 @@ export default function CalendarPage() {
   const collected = confirmed.reduce((n, b) => n + b.paidAmount, 0);
   const conflicts = visible.filter((b) => b.status === "payment_conflict");
 
+  const nowMin = jakartaNow(now).minutes;
+  const live = date === today ? confirmed.filter((b) => toMinutes(b.startTime) <= nowMin && nowMin < toMinutes(b.endTime)).length : 0;
+  const owed = revenue - collected;
+  const nowRow =
+    date === today && times.length && nowMin >= toMinutes(times[0]) && nowMin < toMinutes(times.at(-1)!) + branch.slotMinutes
+      ? (nowMin - toMinutes(times[0])) / branch.slotMinutes
+      : null;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="w-full text-xl font-semibold tracking-tight tabular-nums sm:mr-auto sm:w-auto">{formatDateId(date)}</h1>
-        <Button variant="secondary" size="sm" onClick={() => setDate(addDays(date, -1))} aria-label="Hari sebelumnya">
-          <IconChevronLeft />
-        </Button>
-        <Button variant={date === today ? "primary" : "secondary"} size="sm" onClick={() => setDate(today)}>
-          Hari ini
-        </Button>
-        <Button variant="secondary" size="sm" onClick={() => setDate(addDays(date, 1))} aria-label="Hari berikutnya">
-          <IconChevronRight />
-        </Button>
-        <div className="w-40">
-          <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-8" aria-label="Pilih tanggal" />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="mr-auto min-w-0">
+          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Kalender</h1>
+          <p className="mt-1 text-sm text-stone-600 tabular-nums">
+            {formatDateId(date)}
+            {live > 0 && ` · ${live} ${v.resourceLower} sedang dipakai`}
+            {conflicts.length > 0 && ` · ${conflicts.length} perlu refund`}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" className="w-8 px-0" onClick={() => setDate(addDays(date, -1))} aria-label="Hari sebelumnya">
+            <IconChevronLeft size={16} />
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setDate(today)} disabled={date === today}>
+            Hari ini
+          </Button>
+          <Button variant="secondary" size="sm" className="w-8 px-0" onClick={() => setDate(addDays(date, 1))} aria-label="Hari berikutnya">
+            <IconChevronRight size={16} />
+          </Button>
+          <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-8 w-40" aria-label="Pilih tanggal" />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Booking" value={String(confirmed.length)} />
-        <Stat label="Okupansi" value={sellable ? `${Math.round((bookedSlots / sellable) * 100)}%` : "-"} sub={`${bookedSlots}/${sellable} slot`} />
-        <Stat label="Nilai booking" value={formatRupiah(revenue)} />
-        <Stat label="Sudah diterima" value={formatRupiah(collected)} sub={revenue > collected ? `kurang ${formatRupiah(revenue - collected)}` : undefined} />
-      </div>
+      <dl className="grid grid-cols-2 overflow-hidden rounded-lg border border-stone-200 md:grid-cols-4 [&>div]:border-stone-200 [&>div:nth-child(n+3)]:border-t md:[&>div:nth-child(n+3)]:border-t-0 [&>div:not(:nth-child(2n+1))]:border-l md:[&>div:not(:first-child)]:border-l">
+        <Stat label="Booking" value={String(confirmed.length)} sub={`${bookedSlots} slot terisi`} />
+        <Stat label="Okupansi" value={sellable ? `${Math.round((bookedSlots / sellable) * 100)}%` : "–"} sub={`dari ${sellable} slot hari ini`} />
+        <Stat label="Nilai booking" value={formatRupiah(revenue)} sub="sebelum refund" />
+        <Stat label="Sudah diterima" value={formatRupiah(collected)} sub={owed > 0 ? `kurang ${formatRupiah(owed)} dibayar di tempat` : "lunas semua"} />
+      </dl>
 
       {conflicts.length > 0 && (
         <Alert tone="warning">
@@ -98,16 +113,28 @@ export default function CalendarPage() {
               gridTemplateRows: `auto repeat(${times.length}, 52px)`,
             }}
           >
-            <div className="sticky left-0 z-10 border-b border-stone-200 bg-white" />
+            {nowRow !== null && (
+              <div
+                aria-hidden
+                className="pointer-events-none relative z-20 border-t border-brand"
+                style={{ gridColumn: `1 / span ${courts.length + 1}`, gridRow: 2, marginTop: `${nowRow * 52}px`, height: 0 }}
+              >
+                <span className="absolute -top-2.5 left-1 rounded bg-brand px-1 text-[11px] leading-[18px] font-medium text-white tabular-nums">
+                  {fromMinutes(nowMin)}
+                </span>
+              </div>
+            )}
+            <div className="sticky left-0 z-10 border-b border-stone-200 bg-white" style={{ gridColumn: 1, gridRow: 1 }} />
             {courts.map((c, i) => (
-              <div key={c.id} className="border-b border-l border-stone-200 px-3 py-2 text-sm font-medium" style={{ gridColumn: i + 2, gridRow: 1 }}>
-                {c.name}
+              <div key={c.id} className="border-b border-l border-stone-200 px-3 py-2.5" style={{ gridColumn: i + 2, gridRow: 1 }}>
+                <p className="truncate text-sm font-medium">{c.name}</p>
+                {c.type && <p className="truncate text-xs text-stone-500">{c.type}</p>}
               </div>
             ))}
             {times.map((t, r) => (
               <div
                 key={t}
-                className="sticky left-0 z-10 border-b border-stone-100 bg-white px-2 pt-1 text-xs text-stone-500"
+                className="sticky left-0 z-10 border-b border-stone-100 bg-white px-3 pt-1.5 text-xs text-stone-500 tabular-nums"
                 style={{ gridColumn: 1, gridRow: r + 2 }}
               >
                 {t}
@@ -120,7 +147,7 @@ export default function CalendarPage() {
                 const pos = { gridColumn: ci + 2, gridRow: r + 2 };
                 if (slot.state === "blocked") {
                   return (
-                    <div key={slot.startTime} style={pos} className="border-b border-l border-stone-100 bg-[repeating-linear-gradient(135deg,#f5f5f4_0_6px,#e7e5e4_6px_12px)] px-2 py-1 text-xs text-stone-500">
+                    <div key={slot.startTime} style={pos} className="border-b border-l border-stone-100 bg-[repeating-linear-gradient(135deg,transparent_0_5px,#e8eaec_5px_6px)] px-2 py-1 text-xs text-stone-500" /* hatched = blocked slot; taste-skill-ignore */>
                       {slot.note}
                     </div>
                   );
@@ -135,7 +162,7 @@ export default function CalendarPage() {
                     data-cell={`${c.id}|${slot.startTime}`}
                     className={cx(
                       "group border-b border-l border-stone-100 px-2 text-left text-xs",
-                      canBook ? "hover:bg-brand-soft" : "bg-stone-50",
+                      canBook ? "hover:bg-stone-50" : "bg-stone-50",
                     )}
                   >
                     {canBook && (
@@ -153,26 +180,26 @@ export default function CalendarPage() {
               const r = rowOf(b.startTimes[0]);
               if (ci < 0 || r < 0) return null;
               const st = effectiveStatus(b, now);
-              const nowMin = jakartaNow(now).minutes;
               const live = date === today && toMinutes(b.startTime) <= nowMin && nowMin < toMinutes(b.endTime);
               return (
                 <button
                   key={b.id}
                   onClick={() => setSelectedId(b.id)}
                   style={{ gridColumn: ci + 2, gridRow: `${r + 2} / span ${b.startTimes.length}` }}
-                  className={cx("m-0.5 flex flex-col items-start justify-start overflow-hidden rounded-lg border px-2 py-1.5 text-left text-xs shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-shadow hover:shadow-[0_2px_6px_rgb(0_0_0/0.1)]", STATUS_CELL[st], live && "ring-2 ring-sky-500 ring-offset-1")}
+                  className={cx("m-[3px] flex flex-col items-start justify-start overflow-hidden rounded-md border py-1 pr-2 pl-2.5 leading-[18px] text-left text-xs transition-[border-color,background-color] hover:border-stone-500", STATUS_CELL[st], live && "ring-1 ring-brand")}
                   data-booking={b.code}
+                  title={[b.customer.name, `${b.startTime}–${b.endTime}`, b.serviceName, STATUS_LABEL[st]].filter(Boolean).join(" · ")}
                 >
-                  <span className="block truncate font-semibold">
+                  <span className="block w-full truncate font-medium">
                     {b.seriesId && <IconRepeat size={12} className="mr-1 inline-block align-[-1px]" aria-label="Booking rutin" role="img" />}
                     {b.customer.name}
                   </span>
-                  {b.serviceName && <span className="block truncate opacity-80">{b.serviceName}</span>}
-                  <span className="block truncate opacity-80">
-                    {b.startTime}–{b.endTime} · {STATUS_LABEL[st]}
+                  <span className="block w-full truncate opacity-80 tabular-nums">
+                    {b.startTime}–{b.endTime}
+                    {` · ${STATUS_LABEL[st]}`}
                   </span>
-                  {b.total > b.paidAmount && st !== "pending_payment" && (
-                    <span className="block truncate opacity-80">kurang {formatRupiah(b.total - b.paidAmount)}</span>
+                  {b.startTimes.length > 1 && b.total > b.paidAmount && st !== "pending_payment" && (
+                    <span className="block w-full truncate opacity-80 tabular-nums">kurang {formatRupiah(b.total - b.paidAmount)}</span>
                   )}
                 </button>
               );
@@ -196,11 +223,11 @@ export default function CalendarPage() {
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <Card className="p-3">
-      <p className="text-xs text-stone-500">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold tracking-tight">{value}</p>
-      {sub && <p className="text-xs text-stone-500">{sub}</p>}
-    </Card>
+    <div className="px-4 py-3.5 sm:px-5">
+      <dt className="text-sm text-stone-600">{label}</dt>
+      <dd className="mt-1 text-2xl leading-8 tracking-tight tabular-nums">{value}</dd>
+      {sub && <dd className="mt-0.5 truncate text-xs text-stone-500">{sub}</dd>}
+    </div>
   );
 }
 
