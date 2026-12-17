@@ -57,4 +57,7 @@ CLAUDE.local.md
 graphify-out/
 
 .vercel
-.env*
+
+# Firebase service account keys (never commit)
+service-account*.json
+*-firebase-adminsdk-*.json
