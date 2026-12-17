@@ -8,6 +8,7 @@ import { clientDb } from "@/lib/firebase/client";
 import { useLiveQuery } from "@/lib/client/hooks";
 import { dayOfWeek, jakartaNow } from "@/lib/time";
 import type { Branch } from "@/lib/types";
+import { IconArrowRight } from "@/components/icons";
 
 export function BranchList() {
   const brand = useBrand();
@@ -20,11 +21,11 @@ export function BranchList() {
   return (
     <div className="fade-in">
       <section className="mb-10 max-w-2xl">
-        <h1 className="text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">{brand.businessName}</h1>
-        <p className="mt-3 text-lg text-stone-600">{brand.tagline}</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance text-stone-900 sm:text-4xl">{brand.businessName}</h1>
+        <p className="mt-3 text-lg text-pretty text-stone-600">{brand.tagline}</p>
       </section>
 
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-stone-500">Pilih cabang</h2>
+      <h2 className="mb-3 text-base font-semibold text-stone-800">Pilih cabang</h2>
       {error && <Alert>Gagal memuat cabang. Coba muat ulang halaman.</Alert>}
       {loading ? (
         <PageLoading />
@@ -44,9 +45,7 @@ export function BranchList() {
                         <h3 className="text-lg font-semibold text-stone-900">{b.name}</h3>
                         <p className="mt-1 text-sm text-stone-600">{b.address}</p>
                       </div>
-                      <span className="mt-1 text-brand transition group-hover:translate-x-0.5" aria-hidden>
-                        →
-                      </span>
+                      <IconArrowRight size={18} className="mt-1 shrink-0 text-brand transition-transform group-hover:translate-x-0.5" />
                     </div>
                     <p className="mt-4 text-sm text-stone-500">
                       {h ? `Hari ini buka ${h.open}–${h.close}` : "Hari ini tutup"}

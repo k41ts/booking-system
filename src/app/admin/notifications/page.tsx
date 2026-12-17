@@ -65,7 +65,7 @@ export default function NotificationsPage() {
                   </span>
                   <span className="block truncate text-stone-500">{n.body.replace(/\*/g, "").split("\n").slice(1).join(" ")}</span>
                 </span>
-                <span className="shrink-0 text-xs text-stone-400">{formatDateTime(n.at).split(" ").pop()}</span>
+                <span className="shrink-0 text-xs text-stone-500 tabular-nums">{formatDateTime(n.at).split(" ").pop()}</span>
               </button>
             ))}
           </Card>

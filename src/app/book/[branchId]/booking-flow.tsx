@@ -12,6 +12,7 @@ import { useLiveDoc, useLiveQuery, useNow } from "@/lib/client/hooks";
 import { buildAvailability, type SlotView } from "@/lib/booking/availability";
 import { addDays, dayOfWeek, formatDateId, formatRupiah, fromMinutes, jakartaNow, toMinutes } from "@/lib/time";
 import type { Blockout, Branch, Discount, PricingRule, Resource, Service, SlotLock } from "@/lib/types";
+import { IconArrowLeft } from "@/components/icons";
 
 const DAYS_AHEAD = 14;
 const SHORT_DAY = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -89,8 +90,8 @@ export function BookingFlow({ branchId }: { branchId: string }) {
     return (
       <Card className="p-6">
         <p className="text-stone-700">Cabang ini tidak ditemukan atau sedang tidak menerima booking.</p>
-        <Link href="/" className="mt-3 inline-block text-sm font-medium text-brand">
-          ← Kembali ke daftar cabang
+        <Link href="/" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
+          <IconArrowLeft /> Kembali ke daftar cabang
         </Link>
       </Card>
     );
@@ -134,8 +135,8 @@ export function BookingFlow({ branchId }: { branchId: string }) {
 
   return (
     <div className="fade-in">
-      <Link href="/" className="text-sm text-stone-500 hover:text-stone-800">
-        ← Semua cabang
+      <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-stone-600 hover:text-stone-900">
+        <IconArrowLeft /> Semua cabang
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{b.name}</h1>
       <p className="text-sm text-stone-600">{b.address}</p>
@@ -358,13 +359,13 @@ function SlotButton({
         "rounded-xl border px-2 py-2.5 text-center transition",
         selected && "border-brand bg-brand text-white",
         !selected && available && "border-stone-200 bg-white hover:border-brand",
-        !available && "cursor-not-allowed border-stone-100 bg-stone-100 text-stone-400",
+        !available && "cursor-not-allowed border-stone-100 bg-stone-100 text-stone-500",
         slot.state === "held" && "border-amber-200 bg-amber-50 text-amber-700",
       )}
     >
       <span className="block text-sm font-semibold">
         {slot.startTime}
-        <span className={cx("font-normal", selected ? "text-white/70" : "text-stone-400")}>–{endTime}</span>
+        <span className={cx("font-normal", selected ? "text-white/75" : "text-stone-500")}>–{endTime}</span>
       </span>
       <span className={cx("mt-0.5 block truncate text-xs", selected ? "text-white/90" : available ? "text-stone-600" : "")}>{sub}</span>
     </button>
@@ -528,6 +529,9 @@ function Checkout(props: {
                   name="voucher"
                   placeholder="PROMO"
                   className="font-mono uppercase"
+                  spellCheck={false}
+                  autoComplete="off"
+                  autoCapitalize="characters"
                 />
                 <Button type="button" variant="secondary" onClick={() => setVoucher(voucherInput.trim())} disabled={!voucherInput.trim()}>
                   Pakai

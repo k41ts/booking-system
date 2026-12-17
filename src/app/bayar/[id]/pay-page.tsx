@@ -7,6 +7,7 @@ import { Alert, Button, PageLoading, Spinner, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useNow } from "@/lib/client/hooks";
 import { formatRupiah } from "@/lib/time";
+import { IconCopy, IconShieldCheck } from "@/components/icons";
 
 interface Charge {
   id: string;
@@ -70,9 +71,7 @@ export function PayPage({ paymentId }: { paymentId: string }) {
     <div className="fade-in w-full max-w-md">
       <div className="mb-3 flex items-center justify-between text-xs">
         <span className="flex items-center gap-1.5 font-semibold text-stone-700">
-          <svg viewBox="0 0 20 20" className="size-4 text-emerald-600" fill="currentColor" aria-hidden>
-            <path fillRule="evenodd" d="M10 1.5 3 4.25v5.1c0 4.2 2.95 8.1 7 9.15 4.05-1.05 7-4.95 7-9.15v-5.1L10 1.5Zm3.53 6.28a.75.75 0 0 0-1.06-1.06L9 10.19 7.53 8.72a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l4-4Z" clipRule="evenodd" />
-          </svg>
+          <IconShieldCheck className="text-emerald-700" />
           Pembayaran aman
         </span>
         <span className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800">Simulasi · tanpa uang sungguhan</span>
@@ -81,7 +80,7 @@ export function PayPage({ paymentId }: { paymentId: string }) {
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
         <div className="border-b border-stone-100 p-5">
           <p className="text-sm text-stone-500">{charge.merchant}</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight" data-testid="pay-amount">
+          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums" data-testid="pay-amount">
             {formatRupiah(charge.amount)}
           </p>
           <p className="mt-1 text-xs text-stone-500">
@@ -117,7 +116,7 @@ export function PayPage({ paymentId }: { paymentId: string }) {
             <div className="space-y-3 border-b border-stone-100 p-5">
               {groups.map((g) => (
                 <div key={g}>
-                  <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-stone-500">{g}</p>
+                  <p className="mb-1.5 text-sm font-medium text-stone-700">{g}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {charge.methods
                       .filter((m) => m.group === g)
@@ -153,7 +152,8 @@ export function PayPage({ paymentId }: { paymentId: string }) {
                 <>
                   <p className="text-sm text-stone-500">Nomor {current.label}</p>
                   <button
-                    className="mt-1 font-mono text-2xl font-semibold tracking-wider hover:text-stone-600"
+                    className="mt-1 inline-flex items-center gap-2 rounded-md px-2 font-mono text-2xl font-semibold tracking-wider tabular-nums hover:bg-stone-100"
+                    aria-label={`Salin nomor ${current.label}`}
                     onClick={() => {
                       navigator.clipboard?.writeText(charge.virtualAccounts[method]).catch(() => {});
                       setCopied(true);
@@ -161,8 +161,9 @@ export function PayPage({ paymentId }: { paymentId: string }) {
                     title="Salin"
                   >
                     {charge.virtualAccounts[method]}
+                    <IconCopy size={18} className="text-stone-500" />
                   </button>
-                  <p className="mt-1 text-xs text-stone-500">{copied ? "Tersalin" : "Klik untuk menyalin"}</p>
+                  <p className="mt-1 text-xs text-stone-600" aria-live="polite">{copied ? "Nomor tersalin" : "Ketuk nomor untuk menyalin"}</p>
                   <p className="mt-3 text-xs text-stone-500">Transfer tepat {formatRupiah(charge.amount)} lewat m-banking atau ATM</p>
                 </>
               )}
@@ -175,8 +176,8 @@ export function PayPage({ paymentId }: { paymentId: string }) {
             </div>
 
             <div className="space-y-2 border-t border-dashed border-amber-300 bg-amber-50 p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Simulasi hasil pembayaran</p>
-              <p className="text-xs text-amber-900/80">Pilih apa yang terjadi di bank / e-wallet pelanggan.</p>
+              <h2 className="text-sm font-semibold text-amber-900">Simulasi hasil pembayaran</h2>
+              <p className="text-sm text-amber-900">Pilih apa yang terjadi di bank / e-wallet pelanggan.</p>
               {error && <Alert>{error}</Alert>}
               <Button className="w-full" onClick={() => simulate("settlement")}>
                 Bayar berhasil

@@ -6,7 +6,7 @@ export const metadata = { title: "Pembayaran" };
 
 export default function BayarPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className="flex flex-1 items-start justify-center bg-stone-100 px-4 py-8 sm:py-12">
+    <main id="main" className="flex flex-1 items-start justify-center bg-stone-100 px-4 py-8 sm:py-12">
       <Suspense fallback={<PageLoading />}>
         <ClientOnly>
           <Inner params={params} />

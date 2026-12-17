@@ -32,7 +32,7 @@ export function LoginForm() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
+    <main id="main" className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex justify-center">
           <BrandMark />

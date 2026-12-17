@@ -9,6 +9,7 @@ import { api } from "@/lib/client/api";
 import { useLiveQuery, useNow } from "@/lib/client/hooks";
 import { addDays, formatDateId, formatRupiah, jakartaNow } from "@/lib/time";
 import type { Voucher } from "@/lib/types";
+import { IconPlus } from "@/components/icons";
 
 type Draft = Omit<Voucher, "id" | "usedCount">;
 
@@ -50,7 +51,7 @@ export default function VouchersPage() {
             })
           }
         >
-          + Voucher
+          <IconPlus /> Voucher
         </Button>
       </div>
       {vouchers.loading ? (
@@ -66,7 +67,7 @@ export default function VouchersPage() {
                 <Card className="flex h-full gap-4 p-4 hover:border-stone-400">
                   <div className="flex w-24 shrink-0 flex-col items-center justify-center rounded-lg border-2 border-dashed border-brand-soft bg-brand-soft p-2 text-center">
                     <span className="text-lg font-bold">{v.type === "percent" ? `${v.value}%` : formatRupiah(v.value).replace("Rp", "Rp ")}</span>
-                    <span className="text-[10px] uppercase tracking-wide text-stone-500">diskon</span>
+                    <span className="text-xs text-stone-600">diskon</span>
                   </div>
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="flex flex-wrap items-center gap-2">

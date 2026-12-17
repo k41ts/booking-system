@@ -388,7 +388,7 @@ function ColumnChart({ data, format }: { data: { key: string; label: string; val
   return (
     <div>
       <div className="flex gap-2">
-        <div className="relative w-12 shrink-0 text-right text-[11px] text-stone-400" style={{ height: h }}>
+        <div className="relative w-12 shrink-0 text-right text-[11px] text-stone-500 tabular-nums" style={{ height: h }}>
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: h - (t / max) * h }}>
               {compactRupiah(t)}
@@ -420,7 +420,7 @@ function ColumnChart({ data, format }: { data: { key: string; label: string; val
           )}
         </div>
       </div>
-      <div className="mt-1 ml-14 flex gap-[2px] text-[10px] text-stone-400">
+      <div className="mt-1 ml-14 flex gap-[2px] text-[11px] text-stone-500 tabular-nums">
         {data.map((d, i) => (
           <span key={d.key} className="flex-1 overflow-visible text-center whitespace-nowrap">
             {i % showEvery === 0 ? `${Number(d.key.slice(8))}/${Number(d.key.slice(5, 7))}` : ""}
@@ -476,7 +476,7 @@ function Heatmap({ heat, hourMin, hourMax }: { heat: Map<string, number>; hourMi
       <div className="grid min-w-max gap-[2px]" style={{ gridTemplateColumns: `40px repeat(${hours.length}, minmax(18px, 1fr))` }}>
         <div />
         {hours.map((h) => (
-          <div key={h} className="text-center text-[10px] text-stone-400">
+          <div key={h} className="text-center text-[11px] text-stone-500 tabular-nums">
             {h % 2 === hourMin % 2 ? h : ""}
           </div>
         ))}

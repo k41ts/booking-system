@@ -9,6 +9,7 @@ import { api } from "@/lib/client/api";
 import { useLiveQuery, useNow } from "@/lib/client/hooks";
 import { formatDateId, jakartaNow } from "@/lib/time";
 import type { Member } from "@/lib/types";
+import { IconPlus } from "@/components/icons";
 
 type Draft = Omit<Member, "id" | "createdAt">;
 
@@ -55,7 +56,7 @@ export default function MembersPage() {
             })
           }
         >
-          + Member
+          <IconPlus /> Member
         </Button>
       </div>
       <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, HP, atau tier" className="max-w-sm" />

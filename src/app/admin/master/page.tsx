@@ -10,6 +10,7 @@ import { useLiveQuery, useNow } from "@/lib/client/hooks";
 import { dayName, formatDateId, formatRupiah, jakartaNow } from "@/lib/time";
 import { DEFAULT_POLICY, type Blockout, type Branch, type CustomerPolicy, type DayOfWeek, type PricingRule, type Resource, type Service } from "@/lib/types";
 import { useVertical } from "@/components/brand";
+import { IconPlus } from "@/components/icons";
 
 type Tab = "branch" | "courts" | "services" | "pricing" | "blockouts";
 
@@ -35,7 +36,7 @@ export default function MasterPage() {
         <h1 className="text-xl font-semibold tracking-tight">Cabang & harga</h1>
         {s.can("owner") && (
           <Button size="sm" variant="secondary" onClick={() => setCreatingBranch(true)}>
-            + Cabang baru
+            <IconPlus /> Cabang baru
           </Button>
         )}
       </div>
@@ -272,13 +273,13 @@ function Courts({ branch }: { branch: Branch }) {
           setEditing({ id: "", branchId: branch.id, name: "", type: "", active: true, sortOrder: list.length + 1 })
         }
       >
-        + {v.resource}
+        <IconPlus /> {v.resource}
       </Button>
       <Card className="divide-y divide-stone-100">
         {list.length === 0 && <p className="p-4 text-sm text-stone-500">Belum ada {v.resourceLower}.</p>}
         {list.map((r) => (
           <button key={r.id} onClick={() => setEditing(r)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-stone-50">
-            <span className="w-6 text-stone-400">{r.sortOrder}</span>
+            <span className="w-6 text-stone-500 tabular-nums">{r.sortOrder}</span>
             <span className="flex-1 font-medium">{r.name}</span>
             <span className="text-stone-500">{r.type}</span>
             {!r.active && <Badge className="bg-stone-100 text-stone-600">nonaktif</Badge>}
@@ -363,7 +364,7 @@ function Pricing({ branch }: { branch: Branch }) {
           setEditing({ id: "", branchId: branch.id, name: "", resourceIds: null, daysOfWeek: [...DAY_ORDER], startTime: "08:00", endTime: "17:00", pricePerSlot: 150000, priority: 0 })
         }
       >
-        + Aturan harga
+        <IconPlus /> Aturan harga
       </Button>
       {del.error && <Alert>{del.error}</Alert>}
       <Card className="overflow-x-auto">
@@ -598,7 +599,7 @@ function Services({ branch }: { branch: Branch }) {
           setEditing({ id: "", branchId: branch.id, name: "", description: "", durationMinutes: branch.slotMinutes, price: null, resourceIds: null, active: true, sortOrder: list.length + 1 })
         }
       >
-        + {v.serviceLabel}
+        <IconPlus /> {v.serviceLabel}
       </Button>
       <Card className="divide-y divide-stone-100">
         {list.length === 0 && <p className="p-4 text-sm text-stone-500">Belum ada {v.serviceLabel.toLowerCase()}. Booking dijual per jam.</p>}

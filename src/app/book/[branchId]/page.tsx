@@ -7,7 +7,7 @@ export default function BookPage({ params }: { params: Promise<{ branchId: strin
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <Suspense fallback={<PageLoading />}>
           <ClientOnly>
             <Inner params={params} />

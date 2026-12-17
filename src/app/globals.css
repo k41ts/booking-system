@@ -4,6 +4,7 @@
   --brand: #15803d;
   --background: #f7f7f5;
   --foreground: #1c1917;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -14,9 +15,51 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Mobile baseline: no tap flash, no font inflation, no double-tap delay. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  accent-color: var(--brand);
+}
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+button,
+a,
+[role="button"],
+label,
+summary {
+  touch-action: manipulation;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
+  caret-color: var(--brand);
+}
+
+/* Browser surfaces carry the brand too. */
+::selection {
+  background: color-mix(in oklab, var(--brand) 22%, white);
+  color: var(--foreground);
+}
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+/* Money, times and counts line up. */
+table,
+dl,
+input[type="number"],
+time {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Brand-tinted surfaces derived from the single brand colour, so a client's
@@ -28,13 +71,16 @@ body {
   border-color: color-mix(in oklab, var(--brand) 35%, white);
 }
 
+dialog {
+  overscroll-behavior: contain;
+}
 dialog::backdrop {
   background: rgb(0 0 0 / 0.4);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .fade-in {
-    animation: fade-in 160ms ease-out;
+    animation: fade-in 200ms var(--ease-out);
   }
   @keyframes fade-in {
     from {
@@ -42,4 +88,37 @@ dialog::backdrop {
       transform: translateY(4px);
     }
   }
+
+  /* Modal enters from slightly below and smaller; the backdrop fades. */
+  dialog[open] {
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 220ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  dialog[open]::backdrop {
+    transition: background-color 180ms var(--ease-out);
+    @starting-style {
+      background-color: rgb(0 0 0 / 0);
+    }
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  z-index: 50;
+  border-radius: 0.5rem;
+  background: var(--foreground);
+  color: white;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  transition: top 150ms var(--ease-out);
+}
+.skip-link:focus {
+  top: 0.75rem;
 }

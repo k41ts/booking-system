@@ -9,6 +9,7 @@ import { Button, Card, PageLoading, Select, cx } from "@/components/ui";
 import { clientAuth } from "@/lib/firebase/client";
 import { LoginForm } from "./login";
 import { SessionProvider, useAuthState, useSession } from "./session";
+import { IconExternal, IconMenu } from "@/components/icons";
 
 const ROLE_LABEL = { owner: "Owner", branch_admin: "Admin cabang", cashier: "Kasir" } as const;
 
@@ -60,7 +61,7 @@ function Frame({ children }: { children: ReactNode }) {
         const active = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
         return (
           <div key={n.href}>
-          {n.section && <p className="mt-4 mb-1 px-3 text-[11px] font-medium uppercase tracking-wide text-stone-400">{n.section}</p>}
+          {n.section && <p className="mt-5 mb-1 px-3 text-xs font-medium text-stone-500">{n.section}</p>}
           <Link
             href={n.href}
             onClick={() => setMenuOpen(false)}
@@ -88,23 +89,21 @@ function Frame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-stone-200 bg-white/90 px-4 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-14 min-w-0 items-center gap-2 border-b sm:gap-3 border-stone-200 bg-white/90 px-4 backdrop-blur">
           <button
             className="rounded-md p-1.5 text-stone-600 hover:bg-stone-100 lg:hidden"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Menu"
             aria-expanded={menuOpen}
           >
-            <svg viewBox="0 0 20 20" className="size-5" fill="currentColor" aria-hidden>
-              <path d="M3 5h14v1.5H3zM3 9.25h14v1.5H3zM3 13.5h14V15H3z" />
-            </svg>
+            <IconMenu size={20} />
           </button>
-          <span className="text-sm text-stone-500">Cabang</span>
+          <span className="hidden text-sm text-stone-500 sm:inline">Cabang</span>
           {s.branches.length > 0 ? (
             <Select
               value={s.branchId ?? ""}
               onChange={(e) => s.setBranchId(e.target.value)}
-              className="w-auto max-w-56"
+              className="w-auto min-w-0 max-w-[60vw] sm:max-w-56"
               aria-label="Pilih cabang"
               data-testid="branch-select"
             >
@@ -116,10 +115,15 @@ function Frame({ children }: { children: ReactNode }) {
               ))}
             </Select>
           ) : (
-            <span className="text-sm text-stone-400">belum ada</span>
+            <span className="text-sm text-stone-500">belum ada</span>
           )}
-          <Link href="/" target="_blank" className="ml-auto text-sm text-stone-500 hover:text-stone-800">
-            Halaman booking ↗
+          <Link
+            href="/"
+            target="_blank"
+            aria-label="Buka halaman booking pelanggan"
+            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md p-2 text-sm text-stone-600 hover:bg-stone-100 hover:text-stone-900 sm:p-0 sm:hover:bg-transparent"
+          >
+            <span className="hidden sm:inline">Halaman booking</span> <IconExternal size={14} />
           </Link>
         </header>
         {menuOpen && (
@@ -128,7 +132,7 @@ function Frame({ children }: { children: ReactNode }) {
             <UserBox />
           </div>
         )}
-        <main className="flex-1 p-4 lg:p-6">{children}</main>
+        <main id="main" className="flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );

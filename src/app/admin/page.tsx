@@ -13,6 +13,7 @@ import { effectiveStatus } from "@/lib/booking/status";
 import { slotStartsForDate } from "@/lib/booking/availability";
 import { addDays, formatDateId, formatRupiah, jakartaNow, toMinutes } from "@/lib/time";
 import type { BookingStatus } from "@/lib/types";
+import { IconChevronLeft, IconChevronRight, IconPlus, IconRepeat } from "@/components/icons";
 
 const SHOWN: BookingStatus[] = ["pending_payment", "confirmed", "checked_in", "completed", "payment_conflict"];
 
@@ -55,15 +56,15 @@ export default function CalendarPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold tracking-tight">{formatDateId(date)}</h1>
+        <h1 className="w-full text-xl font-semibold tracking-tight tabular-nums sm:mr-auto sm:w-auto">{formatDateId(date)}</h1>
         <Button variant="secondary" size="sm" onClick={() => setDate(addDays(date, -1))} aria-label="Hari sebelumnya">
-          ←
+          <IconChevronLeft />
         </Button>
         <Button variant={date === today ? "primary" : "secondary"} size="sm" onClick={() => setDate(today)}>
           Hari ini
         </Button>
         <Button variant="secondary" size="sm" onClick={() => setDate(addDays(date, 1))} aria-label="Hari berikutnya">
-          →
+          <IconChevronRight />
         </Button>
         <div className="w-40">
           <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-8" aria-label="Pilih tanggal" />
@@ -137,7 +138,11 @@ export default function CalendarPage() {
                       canBook ? "hover:bg-brand-soft" : "bg-stone-50",
                     )}
                   >
-                    {canBook && <span className="text-stone-400 opacity-0 group-hover:opacity-100">+ {formatRupiah(slot.price ?? 0)}</span>}
+                    {canBook && (
+                      <span className="flex items-center gap-1 text-stone-600 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <IconPlus size={12} /> {slot.price != null ? formatRupiah(slot.price) : "Booking"}
+                      </span>
+                    )}
                   </button>
                 );
               }),
@@ -155,11 +160,11 @@ export default function CalendarPage() {
                   key={b.id}
                   onClick={() => setSelectedId(b.id)}
                   style={{ gridColumn: ci + 2, gridRow: `${r + 2} / span ${b.startTimes.length}` }}
-                  className={cx("m-0.5 overflow-hidden rounded-lg border-l-4 px-2 py-1 text-left text-xs shadow-sm transition hover:shadow", STATUS_CELL[st], live && "ring-2 ring-sky-400")}
+                  className={cx("m-0.5 flex flex-col items-start justify-start overflow-hidden rounded-lg border px-2 py-1.5 text-left text-xs shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-shadow hover:shadow-[0_2px_6px_rgb(0_0_0/0.1)]", STATUS_CELL[st], live && "ring-2 ring-sky-500 ring-offset-1")}
                   data-booking={b.code}
                 >
                   <span className="block truncate font-semibold">
-                    {b.seriesId ? "↻ " : ""}
+                    {b.seriesId && <IconRepeat size={12} className="mr-1 inline-block align-[-1px]" aria-label="Booking rutin" role="img" />}
                     {b.customer.name}
                   </span>
                   {b.serviceName && <span className="block truncate opacity-80">{b.serviceName}</span>}

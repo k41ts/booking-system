@@ -5,6 +5,7 @@ import { useSession } from "@/components/admin/session";
 import { Alert, Badge, Button, Card, Field, Input, Modal, PageLoading, Select } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { Role, StaffUser } from "@/lib/types";
+import { IconPlus } from "@/components/icons";
 
 const ROLE_LABEL: Record<Role, string> = { owner: "Owner", branch_admin: "Admin cabang", cashier: "Kasir" };
 const ROLE_HINT: Record<Role, string> = {
@@ -37,7 +38,7 @@ export default function StaffPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold tracking-tight">Staf</h1>
         <Button size="sm" onClick={() => setEditing({ mode: "new" })}>
-          + Tambah staf
+          <IconPlus /> Tambah staf
         </Button>
       </div>
       {error && <Alert>{error}</Alert>}

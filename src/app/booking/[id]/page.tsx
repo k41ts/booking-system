@@ -7,7 +7,7 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-lg flex-1 px-4 py-8">
         <Suspense fallback={<PageLoading />}>
           <ClientOnly>
             <Inner params={params} />

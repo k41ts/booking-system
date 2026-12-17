@@ -11,6 +11,7 @@ import {
   type SelectHTMLAttributes,
 } from "react";
 import { browser } from "react-dom";
+import { IconClose } from "./icons";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
@@ -40,7 +41,7 @@ export const Button = forwardRef<
       ref={ref}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[transform,background-color,border-color,filter] duration-150 select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
         size === "sm" && "h-8 px-3 text-sm",
         size === "md" && "h-10 px-4 text-sm",
         size === "lg" && "h-12 px-5 text-base",
@@ -73,7 +74,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 const widthDefault = (className?: string) => !/(^|\s)w-/.test(className ?? "") && "w-full";
 
 const inputCls =
-  "rounded-lg border border-stone-300 bg-white px-3 h-10 text-sm text-stone-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-stone-100";
+  "rounded-lg border border-stone-300 bg-white px-3 h-10 text-base sm:text-sm text-stone-900 placeholder:text-stone-500 outline-none transition-[border-color,box-shadow] focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none disabled:bg-stone-100 disabled:text-stone-500";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
@@ -109,7 +110,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function PageLoading({ label = "Memuat…" }: { label?: string }) {
   return (
-    <div className="flex flex-1 items-center justify-center gap-2 py-24 text-sm text-stone-500">
+    <div role="status" className="flex flex-1 items-center justify-center gap-2 py-24 text-sm text-stone-600">
       <Spinner /> {label}
     </div>
   );
@@ -156,7 +157,7 @@ export function Modal({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cx(
-        "fade-in m-auto w-[calc(100%-2rem)] rounded-2xl bg-white p-0 text-stone-900 shadow-xl",
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] rounded-2xl bg-white p-0 text-stone-900 shadow-[0_12px_40px_rgb(0_0_0/0.18)]",
         wide ? "max-w-2xl" : "max-w-md",
       )}
     >
@@ -164,10 +165,8 @@ export function Modal({
         <div className="p-5">
           <div className="mb-4 flex items-start justify-between gap-4">
             <h2 className="text-lg font-semibold">{title}</h2>
-            <button onClick={onClose} className="rounded-md p-1 text-stone-500 hover:bg-stone-100" aria-label="Tutup">
-              <svg viewBox="0 0 20 20" className="size-5" fill="currentColor" aria-hidden>
-                <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
-              </svg>
+            <button onClick={onClose} className="-m-1 rounded-md p-2 text-stone-600 hover:bg-stone-100" aria-label="Tutup">
+              <IconClose size={18} />
             </button>
           </div>
           {children}

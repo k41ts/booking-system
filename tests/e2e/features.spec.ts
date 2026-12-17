@@ -90,7 +90,7 @@ test("staff books a weekly series; WhatsApp outbox and reports work", async ({ p
   await page.locator('input[name="phone"]').fill("081277778888");
   await page.locator('select[name="repeat"]').selectOption("4");
   await page.getByRole("button", { name: "Buat 4 booking" }).click();
-  await expect(page.locator("[data-booking]").filter({ hasText: "Liga Kantor" })).toContainText("↻");
+  await expect(page.locator("[data-booking]").filter({ hasText: "Liga Kantor" }).getByRole("img", { name: "Booking rutin" })).toBeVisible();
   await page.getByLabel("Pilih tanggal").fill(addDays(DATE, 21));
   await expect(page.locator("[data-booking]").filter({ hasText: "Liga Kantor" })).toBeVisible();
 

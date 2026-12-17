@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
         <Suspense fallback={<PageLoading />}>
           <ClientOnly>
             <BranchList />
