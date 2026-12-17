@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { BrandMark } from "@/components/brand";
@@ -34,9 +35,9 @@ export function LoginForm() {
   return (
     <main id="main" className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
+        <Link href="/" className="mb-6 flex justify-center" aria-label="Kembali ke halaman booking">
           <BrandMark />
-        </div>
+        </Link>
         <Card className="p-6">
           <h1 className="text-lg font-semibold">Masuk dashboard</h1>
           <p className="mt-1 text-sm text-stone-500">Khusus owner, admin cabang dan kasir.</p>

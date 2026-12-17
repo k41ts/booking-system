@@ -14,6 +14,9 @@ export function PublicHeader() {
           <Link href="/cek-booking" className="rounded-md px-3 py-1.5 text-stone-700 hover:bg-stone-100">
             Cek booking
           </Link>
+          <Link href="/login" className="rounded-md border border-stone-300 px-3 py-1.5 font-medium text-stone-800 hover:bg-stone-50">
+            Masuk staf
+          </Link>
         </nav>
       </div>
     </header>

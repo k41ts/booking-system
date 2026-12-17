@@ -109,3 +109,20 @@ test("cashier cannot see owner menus", async ({ page }) => {
     await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
   }
 });
+
+test("staff sign in from the public header via /login", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Masuk staf" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.locator('input[name="email"]').fill("owner@demo.test");
+  await page.locator('input[name="password"]').fill("salah-password");
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page.getByText("Email atau password salah")).toBeVisible();
+  await page.locator('input[name="password"]').fill("demo12345");
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByText("Okupansi")).toBeVisible();
+  // Signed in already: /login goes straight to the dashboard.
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/admin$/);
+});

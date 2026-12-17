@@ -5,7 +5,7 @@ import { execSync } from "node:child_process";
 export default async function globalSetup() {
   execSync("npx tsx --env-file=.env.local scripts/seed.ts --vertical=futsal", { stdio: "inherit" });
   const base = "http://127.0.0.1:3100";
-  for (const path of ["/", "/book/kemang", "/booking/x", "/bayar/x", "/admin", "/admin/reports", "/cek-booking"]) {
+  for (const path of ["/", "/login", "/book/kemang", "/booking/x", "/bayar/x", "/admin", "/admin/reports", "/cek-booking"]) {
     await fetch(base + path).catch(() => {});
   }
   await fetch(base + "/api/bookings/x").catch(() => {});
