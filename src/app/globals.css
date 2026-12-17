@@ -106,19 +106,3 @@ dialog::backdrop {
     }
   }
 }
-
-.skip-link {
-  position: absolute;
-  left: 0.75rem;
-  top: -3rem;
-  z-index: 50;
-  border-radius: 0.5rem;
-  background: var(--foreground);
-  color: white;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  transition: top 150ms var(--ease-out);
-}
-.skip-link:focus {
-  top: 0.75rem;
-}

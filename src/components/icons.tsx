@@ -1,7 +1,6 @@
 import type { SVGProps } from "react";
 
 // One icon family for the whole app: 20px grid, 1.75 stroke, round caps.
-// Decorative by default (aria-hidden); give the parent control the label.
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
 function Svg({ size = 16, children, ...rest }: IconProps & { children: React.ReactNode }) {
@@ -17,7 +16,6 @@ function Svg({ size = 16, children, ...rest }: IconProps & { children: React.Rea
       strokeLinejoin="round"
       // Decorative unless the caller names it.
       aria-hidden={rest["aria-label"] ? undefined : true}
-      focusable="false"
       {...rest}
     >
       {children}
