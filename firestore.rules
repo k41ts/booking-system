@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Every write goes through the Next.js API (firebase-admin bypasses these rules),
+// so clients get read access only, and only to what they need.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return request.auth.token.role; }
+    function isStaff() { return signedIn() && role() in ['owner', 'branch_admin', 'cashier']; }
+    function isOwner() { return signedIn() && role() == 'owner'; }
+    function canBranch(branchId) {
+      return isStaff() && (isOwner() || branchId in request.auth.token.branchIds);
+    }
+
+    // Public catalogue: what the booking page needs. No personal data here.
+    match /branches/{branchId} {
+      allow read: if true;
+      match /resources/{resourceId} {
+        allow read: if true;
+      }
+    }
+    match /pricingRules/{id} { allow read: if true; }
+    match /blockouts/{id} { allow read: if true; }
+    match /settings/{id} { allow read: if true; }
+    // Locks carry only branch, court, time, status and a booking id.
+    match /slotLocks/{id} { allow read: if true; }
+
+    // Customer data: staff of that branch only.
+    match /bookings/{id} { allow read: if canBranch(resource.data.branchId); }
+    match /payments/{id} { allow read: if canBranch(resource.data.branchId); }
+
+    // Packages are part of the public catalogue.
+    match /services/{id} { allow read: if true; }
+    // Members hold phone numbers; voucher codes are not public either.
+    match /members/{id} { allow read: if isStaff(); }
+    match /vouchers/{id} { allow read: if isStaff(); }
+    match /notifications/{id} { allow read: if canBranch(resource.data.branchId); }
+
+    match /users/{uid} { allow read: if isOwner() || (signedIn() && request.auth.uid == uid); }
+    match /auditLogs/{id} {
+      allow read: if isOwner() || (signedIn() && role() == 'branch_admin' && canBranch(resource.data.branchId));
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

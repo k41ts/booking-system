@@ -39,3 +39,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# firebase
+*-debug.log
+.firebase/
+
+# playwright
+/test-results/
+/playwright-report/
+
+# claude
+.claude/
+claude/
+CLAUDE.md
+CLAUDE.local.md
+graphify-out/
