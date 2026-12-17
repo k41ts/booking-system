@@ -1,0 +1,12 @@
+# Never upload local secrets or heavy local artefacts with `vercel deploy`.
+.env*
+!.env.example
+service-account*.json
+*-firebase-adminsdk-*.json
+.next
+node_modules
+test-results
+playwright-report
+*.log
+.firebase
+.claude
