@@ -26,17 +26,17 @@ async function load(paymentId: string) {
   if (!paySnap.exists) throw new HttpError(404, "Tagihan tidak ditemukan", "NOT_FOUND");
   const payment = { id: paySnap.id, ...paySnap.data() } as Payment;
   if (payment.provider !== "simulator" || payment.type === "refund") throw new HttpError(404, "Tagihan tidak ditemukan", "NOT_FOUND");
-  const [bSnap, brandSnap] = await Promise.all([
-    db.collection(col.bookings).doc(payment.bookingId).get(),
-    db.collection(col.settings).doc("brand").get(),
-  ]);
+  const bSnap = await db.collection(col.bookings).doc(payment.bookingId).get();
   const booking = { id: bSnap.id, ...bSnap.data() } as Booking;
-  const brSnap = await db.collection(col.branches).doc(booking.branchId).get();
+  const [brSnap, bizSnap] = await Promise.all([
+    db.collection(col.branches).doc(booking.branchId).get(),
+    db.collection(col.businesses).doc(booking.businessId).get(),
+  ]);
   return {
     payment,
     booking,
     branch: brSnap.data() as Branch,
-    business: (brandSnap.get("businessName") as string) ?? DEFAULT_BRAND_NAME,
+    business: (bizSnap.get("name") as string) ?? DEFAULT_BRAND_NAME,
   };
 }
 

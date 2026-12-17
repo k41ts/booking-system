@@ -26,7 +26,7 @@ async function staffLogin(page: Page, email: string) {
 
 test("customer books, pays the DP, and staff see it on the calendar", async ({ page, browser }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /Arena Kita Kemang/ }).click();
+  await page.getByRole("link", { name: /Arena Kita.*Kemang/ }).click();
   await expect(page).toHaveURL(/\/book\/kemang/);
 
   await pickSlots(page, "Lapangan 2", ["10:00", "11:00"]);

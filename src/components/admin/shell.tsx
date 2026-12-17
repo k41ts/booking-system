@@ -11,9 +11,9 @@ import { LoginForm } from "./login";
 import { SessionProvider, useAuthState, useSession } from "./session";
 import { IconExternal, IconMenu } from "@/components/icons";
 
-const ROLE_LABEL = { owner: "Owner", branch_admin: "Admin cabang", cashier: "Kasir" } as const;
+const ROLE_LABEL = { platform: "Tim platform", owner: "Owner", branch_admin: "Admin cabang", cashier: "Kasir" } as const;
 
-const NAV: { href: string; label: string; need?: "manage" | "owner"; section?: string }[] = [
+const NAV: { href: string; label: string; need?: "manage" | "owner" | "platform"; section?: string }[] = [
   { href: "/admin", label: "Kalender" },
   { href: "/admin/bookings", label: "Daftar booking" },
   { href: "/admin/notifications", label: "Notifikasi WA" },
@@ -22,22 +22,34 @@ const NAV: { href: string; label: string; need?: "manage" | "owner"; section?: s
   { href: "/admin/vouchers", label: "Voucher", need: "owner" },
   { href: "/admin/master", label: "Cabang & harga", need: "manage", section: "Pengaturan" },
   { href: "/admin/staff", label: "Staf", need: "owner" },
-  { href: "/admin/brand", label: "Bisnis & branding", need: "owner" },
+  { href: "/admin/brand", label: "Profil bisnis", need: "owner" },
   { href: "/admin/audit", label: "Log aktivitas", need: "manage" },
+  { href: "/admin/platform", label: "Semua bisnis", need: "platform", section: "Platform" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const auth = useAuthState();
   if (auth.status === "loading") return <PageLoading />;
   if (auth.status === "signed_out") return <LoginForm />;
-  if (auth.status === "not_staff") {
+  if (auth.status === "customer") {
     return (
       <main className="flex flex-1 items-center justify-center p-4">
         <Card className="max-w-sm p-6 text-sm">
-          <p>Akun {auth.user.email} belum punya akses staf. Minta owner menambahkan kamu di menu Staf.</p>
-          <Button variant="secondary" className="mt-4" onClick={() => signOut(clientAuth())}>
-            Keluar
-          </Button>
+          <p>
+            Akun {auth.user.email} adalah akun pelanggan. Dashboard ini untuk mitra bisnis. Mau buka usaha di sini?{" "}
+            <Link href="/mitra" className="text-brand underline">
+              Lihat cara gabung
+            </Link>
+            .
+          </p>
+          <div className="mt-4 flex gap-2">
+            <Link href="/akun" className="inline-flex h-9 items-center rounded-lg bg-brand px-3 font-medium text-white">
+              Ke akun saya
+            </Link>
+            <Button variant="secondary" size="sm" onClick={() => signOut(clientAuth())}>
+              Keluar
+            </Button>
+          </div>
         </Card>
       </main>
     );
@@ -82,7 +94,7 @@ function Frame({ children }: { children: ReactNode }) {
     <div className="flex min-h-full flex-1">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 lg:flex">
         <Link href="/admin" className="mb-6 block px-1">
-          <BrandMark size="sm" />
+          <BrandMark size="sm" business={s.business} />
         </Link>
         {navList}
         <UserBox />
@@ -98,6 +110,21 @@ function Frame({ children }: { children: ReactNode }) {
           >
             <IconMenu size={20} />
           </button>
+          {s.can("platform") && s.businesses.length > 0 && (
+            <Select
+              value={s.businessId}
+              onChange={(e) => s.setBusinessId(e.target.value)}
+              className="w-auto min-w-0 max-w-[40vw] sm:max-w-56"
+              aria-label="Pilih bisnis"
+              data-testid="business-select"
+            >
+              {s.businesses.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </Select>
+          )}
           <span className="hidden text-sm text-stone-500 sm:inline">Cabang</span>
           {s.branches.length > 0 ? (
             <Select

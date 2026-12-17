@@ -7,9 +7,10 @@ import { api } from "@/lib/client/api";
 import type { Role, StaffUser } from "@/lib/types";
 import { IconPlus } from "@/components/icons";
 
-const ROLE_LABEL: Record<Role, string> = { owner: "Owner", branch_admin: "Admin cabang", cashier: "Kasir" };
+const ROLE_LABEL: Record<Role, string> = { platform: "Tim platform", owner: "Owner", branch_admin: "Admin cabang", cashier: "Kasir" };
 const ROLE_HINT: Record<Role, string> = {
-  owner: "Semua cabang, kelola staf dan branding",
+  platform: "",
+  owner: "Semua cabang, kelola staf dan profil bisnis",
   branch_admin: "Kelola booking, jadwal, harga, member di cabangnya",
   cashier: "Booking walk-in, check-in, pelunasan. Tidak bisa membatalkan",
 };
@@ -24,7 +25,9 @@ export default function StaffPage() {
 
   const load = useCallback(
     () => api<{ users: StaffUser[] }>("/api/admin/users").then((r) => setUsers(r.users), (e) => setError(e.message)),
-    [],
+    // The platform team reloads when it switches business.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s.businessId],
   );
   useEffect(() => {
     load();
@@ -129,7 +132,7 @@ function StaffForm({
       )}
       <Field label="Role" hint={ROLE_HINT[role]}>
         <Select value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={self}>
-          {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+          {(Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== "platform").map((r) => (
             <option key={r} value={r}>
               {ROLE_LABEL[r]}
             </option>

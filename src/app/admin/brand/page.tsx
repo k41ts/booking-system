@@ -1,33 +1,44 @@
 "use client";
 
 import { useState } from "react";
-import { useBrand } from "@/components/brand";
+import { BrandMark } from "@/components/brand";
 import { useSession } from "@/components/admin/session";
-import { Alert, Button, Card, Field, Input } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, PageLoading } from "@/components/ui";
 import { api } from "@/lib/client/api";
-import type { Brand, Vertical } from "@/lib/types";
+import type { Business } from "@/lib/types";
 import { VERTICALS } from "@/lib/vertical";
-import { Select } from "@/components/ui";
 
-export default function BrandPage() {
+type Profile = Pick<Business, "name" | "tagline" | "description" | "city" | "coverUrl" | "logoUrl" | "primaryColor" | "whatsapp">;
+
+export default function BusinessProfilePage() {
   const s = useSession();
-  const current = useBrand();
   if (!s.can("owner")) return <Alert>Halaman ini khusus owner.</Alert>;
-  return <BrandForm key={JSON.stringify(current)} initial={current} />;
+  if (!s.business) return <PageLoading />;
+  return <ProfileForm key={s.business.id} business={s.business} />;
 }
 
-function BrandForm({ initial }: { initial: Brand }) {
-  const [b, setB] = useState(initial);
+function ProfileForm({ business }: { business: Business }) {
+  const [b, setB] = useState<Profile>({
+    name: business.name,
+    tagline: business.tagline,
+    description: business.description,
+    city: business.city,
+    coverUrl: business.coverUrl,
+    logoUrl: business.logoUrl,
+    primaryColor: business.primaryColor,
+    whatsapp: business.whatsapp,
+  });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const v = VERTICALS[business.category];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
-      await api("/api/admin/brand", { method: "PUT", body: b });
-      setMsg({ tone: "success", text: "Branding tersimpan dan langsung tampil di halaman booking." });
+      await api("/api/admin/business", { method: "PUT", body: b });
+      setMsg({ tone: "success", text: "Profil tersimpan dan langsung tampil di marketplace." });
     } catch (err) {
       setMsg({ tone: "error", text: (err as Error).message });
     }
@@ -36,44 +47,52 @@ function BrandForm({ initial }: { initial: Brand }) {
 
   return (
     <div className="max-w-xl space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">Bisnis & branding</h1>
-      <p className="text-sm text-stone-600">Jenis usaha, nama, logo dan warna ini dipakai di halaman booking pelanggan dan dashboard.</p>
+      <h1 className="text-xl font-semibold tracking-tight">Profil bisnis</h1>
+      <p className="text-sm text-stone-600">
+        Tampil di marketplace dan di halaman booking kamu. Kategori <strong>{v.label}</strong> diatur oleh tim platform.
+      </p>
       <Card className="p-5">
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Jenis usaha" hint={`Istilah yang dipakai: ${VERTICALS[b.vertical].resource}, ${VERTICALS[b.vertical].serviceLabel}`}>
-            <Select value={b.vertical} onChange={(e) => setB({ ...b, vertical: e.target.value as Vertical })}>
-              {(Object.keys(VERTICALS) as Vertical[]).map((k) => (
-                <option key={k} value={k}>
-                  {VERTICALS[k].label}
-                </option>
-              ))}
-            </Select>
-          </Field>
           <Field label="Nama bisnis">
-            <Input value={b.businessName} onChange={(e) => setB({ ...b, businessName: e.target.value })} required />
+            <Input name="name" value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} required />
           </Field>
           <Field label="Tagline">
-            <Input value={b.tagline} onChange={(e) => setB({ ...b, tagline: e.target.value })} />
+            <Input name="tagline" value={b.tagline} onChange={(e) => setB({ ...b, tagline: e.target.value })} />
           </Field>
-          <Field label="URL logo" hint="Kosongkan untuk pakai inisial">
-            <Input type="url" value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="https://…" />
+          <Field label="Deskripsi" hint="Fasilitas, aturan main, hal yang perlu pelanggan tahu">
+            <textarea
+              name="description"
+              value={b.description}
+              onChange={(e) => setB({ ...b, description: e.target.value })}
+              rows={4}
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm"
+            />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Warna utama">
-              <div className="flex gap-2">
-                <input type="color" value={b.primaryColor} onChange={(e) => setB({ ...b, primaryColor: e.target.value })} className="h-10 w-12 rounded border border-stone-300" aria-label="Pilih warna" />
-                <Input value={b.primaryColor} onChange={(e) => setB({ ...b, primaryColor: e.target.value })} pattern="#[0-9a-fA-F]{6}" />
-              </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Kota">
+              <Input name="city" value={b.city} onChange={(e) => setB({ ...b, city: e.target.value })} />
             </Field>
-            <Field label="WhatsApp admin">
-              <Input value={b.whatsapp} onChange={(e) => setB({ ...b, whatsapp: e.target.value })} inputMode="tel" placeholder="08…" />
+            <Field label="WhatsApp bisnis">
+              <Input name="whatsapp" value={b.whatsapp} onChange={(e) => setB({ ...b, whatsapp: e.target.value })} inputMode="tel" placeholder="08…" />
             </Field>
           </div>
+          <Field label="URL foto sampul">
+            <Input name="coverUrl" type="url" value={b.coverUrl} onChange={(e) => setB({ ...b, coverUrl: e.target.value })} placeholder="https://…" />
+          </Field>
+          <Field label="URL logo" hint="Kosongkan untuk pakai inisial">
+            <Input name="logoUrl" type="url" value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="https://…" />
+          </Field>
+          <Field label="Warna utama">
+            <div className="flex gap-2">
+              <input type="color" value={b.primaryColor} onChange={(e) => setB({ ...b, primaryColor: e.target.value })} className="h-10 w-12 rounded border border-stone-300" aria-label="Pilih warna" />
+              <Input value={b.primaryColor} onChange={(e) => setB({ ...b, primaryColor: e.target.value })} pattern="#[0-9a-fA-F]{6}" className="w-32" />
+            </div>
+          </Field>
           <div className="rounded-lg border border-dashed border-stone-300 p-4" style={{ ["--brand" as string]: b.primaryColor }}>
             <p className="mb-2 text-xs text-stone-500">Pratinjau</p>
-            <div className="flex items-center justify-between">
-              <PreviewMark brand={b} />
-              <span className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white">Pilih {VERTICALS[b.vertical].resourceLower}</span>
+            <div className="flex items-center justify-between gap-3">
+              <BrandMark business={{ ...business, ...b }} />
+              <span className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white">Pilih {v.resourceLower}</span>
             </div>
           </div>
           {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
@@ -83,21 +102,5 @@ function BrandForm({ initial }: { initial: Brand }) {
         </form>
       </Card>
     </div>
-  );
-}
-
-function PreviewMark({ brand }: { brand: Brand }) {
-  return (
-    <span className="flex items-center gap-2">
-      {brand.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={brand.logoUrl} alt="" className="size-9 rounded-lg object-cover" />
-      ) : (
-        <span className="flex size-9 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
-          {brand.businessName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
-        </span>
-      )}
-      <span className="font-semibold">{brand.businessName}</span>
-    </span>
   );
 }

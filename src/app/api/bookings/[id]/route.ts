@@ -5,7 +5,7 @@ import { PAYMENT_METHODS } from "@/lib/payments/simulator";
 import { json, readJson, route, HttpError } from "@/lib/server/http";
 import { audit } from "@/lib/server/audit";
 import { notify } from "@/lib/server/notify";
-import { DEFAULT_POLICY, type Booking, type Branch, type Payment, type Resource } from "@/lib/types";
+import { DEFAULT_POLICY, type Booking, type Branch, type Business, type Payment, type Resource } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -29,11 +29,13 @@ export const GET = route(async (_req: Request, ctx: Ctx) => {
   if (!snap.exists) throw new HttpError(404, "Booking tidak ditemukan", "NOT_FOUND");
   const b = { id: snap.id, ...snap.data() } as Booking;
 
-  const [branchSnap, resourceSnap, paySnap] = await Promise.all([
+  const [branchSnap, resourceSnap, paySnap, bizSnap] = await Promise.all([
     db.collection(col.branches).doc(b.branchId).get(),
     db.collection(col.resources(b.branchId)).doc(b.resourceId).get(),
     db.collection(col.payments).where("bookingId", "==", b.id).get(),
+    db.collection(col.businesses).doc(b.businessId).get(),
   ]);
+  const business = bizSnap.exists ? ({ id: bizSnap.id, ...bizSnap.data() } as Business) : null;
   const branch = branchSnap.data() as Branch | undefined;
   const resource = resourceSnap.data() as Resource | undefined;
   const payments = paySnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Payment & { redirectUrl?: string });
@@ -44,6 +46,7 @@ export const GET = route(async (_req: Request, ctx: Ctx) => {
     id: b.id,
     code: b.code,
     status,
+    business,
     branch: {
       id: b.branchId,
       name: branch?.name ?? b.branchId,

@@ -22,7 +22,10 @@ export async function wipe() {
 
 export async function seedBranch() {
   const branch: Omit<Branch, "id"> = {
+    businessId: "biz1",
     name: "Test",
+    city: "Jakarta",
+    area: "",
     address: "",
     slotMinutes: 60,
     hours: Array.from({ length: 7 }, () => ({ open: "00:00", close: "24:00" })),

@@ -1,26 +1,33 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { clientDb } from "@/lib/firebase/client";
-import type { Brand } from "@/lib/types";
+import type { Brand, Business } from "@/lib/types";
 import { DEFAULT_BRAND } from "@/lib/brand-defaults";
 import { verticalOf } from "@/lib/vertical";
 
 export { DEFAULT_BRAND };
 
 const BrandContext = createContext<Brand>(DEFAULT_BRAND);
+const BusinessContext = createContext<Business | null>(null);
 
+/** The marketplace itself (name, colour, the platform team's WhatsApp). */
 export function useBrand() {
   return useContext(BrandContext);
 }
 
-/** Wording for the client's kind of business (Lapangan, Studio, Kapster…). */
-export function useVertical() {
-  return verticalOf(useContext(BrandContext).vertical);
+/** The business whose pages or dashboard are open, if any. */
+export function useBusiness() {
+  return useContext(BusinessContext);
 }
 
-/** Loads settings/brand live and applies the brand colour to the whole app. */
+/** Wording for the open business's category (Lapangan, Meja, Kapster…). */
+export function useVertical() {
+  return verticalOf(useContext(BusinessContext)?.category);
+}
+
+/** Loads settings/brand live and applies the marketplace colour to the whole app. */
 export function BrandProvider({ children }: { children: ReactNode }) {
   const [brand, setBrand] = useState<Brand>(DEFAULT_BRAND);
 
@@ -41,25 +48,44 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   return <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>;
 }
 
-export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
+/** Everything inside wears the business's colour and speaks its category's words. */
+export function BusinessProvider({ business, children }: { business: Business | null; children: ReactNode }) {
+  const style = business ? ({ "--brand": business.primaryColor } as CSSProperties) : undefined;
+  return (
+    <BusinessContext.Provider value={business}>
+      <div className="contents" style={style}>
+        {children}
+      </div>
+    </BusinessContext.Provider>
+  );
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+/** Logo + name: the marketplace's, or a business's when one is given. */
+export function BrandMark({ size = "md", business }: { size?: "sm" | "md"; business?: Business | null }) {
   const brand = useBrand();
+  const name = business?.name ?? brand.businessName;
+  const logo = business ? business.logoUrl : brand.logoUrl;
   const dim = size === "sm" ? "size-7 text-xs" : "size-9 text-sm";
   return (
-    <span className="flex items-center gap-2">
-      {brand.logoUrl ? (
+    <span className="flex min-w-0 items-center gap-2">
+      {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={brand.logoUrl} alt="" className={`${dim} rounded-lg object-cover`} />
+        <img src={logo} alt="" className={`${dim} shrink-0 rounded-lg object-cover`} />
       ) : (
-        <span className={`${dim} flex items-center justify-center rounded-lg bg-brand font-bold text-white`}>
-          {brand.businessName
-            .split(/\s+/)
-            .map((w) => w[0])
-            .slice(0, 2)
-            .join("")
-            .toUpperCase()}
+        <span className={`${dim} flex shrink-0 items-center justify-center rounded-lg bg-brand font-bold text-white`}>
+          {initials(name)}
         </span>
       )}
-      <span className="font-semibold tracking-tight">{brand.businessName}</span>
+      <span className="truncate font-semibold tracking-tight">{name}</span>
     </span>
   );
 }

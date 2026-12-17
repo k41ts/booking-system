@@ -3,6 +3,8 @@ import { isDate, isTime, toMinutes } from "./time";
 
 export const zTime = z.string().refine(isTime, "Format jam HH:mm");
 export const zDate = z.string().refine(isDate, "Format tanggal yyyy-MM-dd");
+const zImage = z.union([z.url(), z.literal("")]).optional();
+const CATEGORIES = ["futsal", "padel", "badminton", "tenis", "billiard", "ps", "karaoke", "studio", "barbershop", "salon"] as const;
 const zId = z.string().min(1).max(128).regex(/^[A-Za-z0-9-]+$/, "Hanya huruf, angka dan tanda -");
 
 export const zCustomer = z.object({
@@ -81,7 +83,12 @@ const zHours = z
 
 export const zBranch = z.object({
   id: zId,
+  /** Required to create a branch (platform team); an update keeps the stored one. */
+  businessId: zId.optional(),
   name: z.string().trim().min(2).max(80),
+  city: z.string().trim().max(60).default(""),
+  area: z.string().trim().max(60).default(""),
+  imageUrl: zImage,
   address: z.string().trim().max(200).default(""),
   phone: z.string().trim().max(30).optional(),
   slotMinutes: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)]),
@@ -107,6 +114,7 @@ export const zResource = z.object({
   branchId: zId,
   name: z.string().trim().min(1).max(60),
   type: z.string().trim().max(40),
+  imageUrl: zImage,
   active: z.boolean(),
   sortOrder: z.number().int().min(0).max(999),
 });
@@ -145,6 +153,7 @@ export const zService = z.object({
   durationMinutes: z.number().int().min(15).max(720),
   price: z.number().int().min(0).nullable(),
   resourceIds: z.array(zId).min(1).nullable(),
+  imageUrl: zImage,
   active: z.boolean(),
   sortOrder: z.number().int().min(0).max(999),
 });
@@ -180,13 +189,49 @@ export const zVoucher = z
   .refine((v) => v.validUntil >= v.validFrom, "Tanggal akhir harus setelah tanggal mulai")
   .refine((v) => v.type !== "percent" || v.value <= 100, "Persen maksimal 100");
 
+const zColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Warna hex, contoh #16a34a");
+
+/** The marketplace's own name and the platform team's WhatsApp. */
 export const zBrand = z.object({
-  vertical: z.enum(["futsal", "studio", "barbershop", "salon"]),
   businessName: z.string().trim().min(2).max(60),
   tagline: z.string().trim().max(120),
   logoUrl: z.union([z.url(), z.literal("")]),
-  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Warna hex, contoh #16a34a"),
+  primaryColor: zColor,
   whatsapp: z.string().trim().max(20),
+});
+
+/** What an owner may change about their own business. */
+export const zBusinessProfile = z.object({
+  name: z.string().trim().min(2).max(60),
+  tagline: z.string().trim().max(120),
+  description: z.string().trim().max(600).default(""),
+  city: z.string().trim().max(60),
+  coverUrl: z.union([z.url(), z.literal("")]),
+  logoUrl: z.union([z.url(), z.literal("")]),
+  primaryColor: zColor,
+  whatsapp: z.string().trim().max(20),
+});
+
+/** Platform team: a new business with its first branch and owner account. */
+export const zBusinessCreate = zBusinessProfile.extend({
+  id: zId,
+  category: z.enum(CATEGORIES),
+  owner: z.object({
+    email: z.email(),
+    password: z.string().min(8, "Password minimal 8 karakter"),
+    displayName: z.string().trim().min(2).max(60),
+  }),
+});
+
+export const zBusinessUpdate = zBusinessProfile.partial().extend({
+  id: zId,
+  category: z.enum(CATEGORIES).optional(),
+  active: z.boolean().optional(),
+});
+
+export const zCustomerProfile = z.object({
+  name: zCustomer.shape.name,
+  phone: zCustomer.shape.phone,
 });
 
 export const zStaffUserCreate = z.object({

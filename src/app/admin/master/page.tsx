@@ -34,7 +34,7 @@ export default function MasterPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight">Cabang & harga</h1>
-        {s.can("owner") && (
+        {s.can("platform") && (
           <Button size="sm" variant="secondary" onClick={() => setCreatingBranch(true)}>
             <IconPlus /> Cabang baru
           </Button>
@@ -59,7 +59,9 @@ export default function MasterPage() {
       </div>
 
       {!branch ? (
-        <Card className="p-6 text-sm text-stone-600">Belum ada cabang. Buat cabang pertama dulu.</Card>
+        <Card className="p-6 text-sm text-stone-600">
+          {s.can("platform") ? "Belum ada cabang. Buat cabang pertama dulu." : "Belum ada cabang. Tim platform akan menyiapkannya untuk kamu."}
+        </Card>
       ) : (
         <>
           {tab === "branch" && <BranchForm key={branch.id} initial={branch} />}
@@ -75,7 +77,11 @@ export default function MasterPage() {
           isNew
           initial={{
             id: "",
+            businessId: s.businessId,
             name: "",
+            city: s.business?.city ?? "",
+            area: "",
+            imageUrl: "",
             address: "",
             phone: "",
             slotMinutes: 60,
@@ -147,6 +153,15 @@ function BranchForm({ initial, isNew, onSaved }: { initial: Branch; isNew?: bool
           </Field>
           <Field label="Alamat">
             <Input value={b.address} onChange={(e) => set("address", e.target.value)} />
+          </Field>
+          <Field label="Kota">
+            <Input value={b.city} onChange={(e) => set("city", e.target.value)} />
+          </Field>
+          <Field label="Area" hint="Kecamatan atau kawasan, untuk pencarian">
+            <Input value={b.area} onChange={(e) => set("area", e.target.value)} />
+          </Field>
+          <Field label="URL foto cabang">
+            <Input type="url" value={b.imageUrl ?? ""} onChange={(e) => set("imageUrl", e.target.value)} placeholder="https://…" />
           </Field>
           <Field label="Telepon">
             <Input value={b.phone ?? ""} onChange={(e) => set("phone", e.target.value)} />
@@ -259,7 +274,33 @@ function BranchForm({ initial, isNew, onSaved }: { initial: Branch; isNew?: bool
 
 // ---------------------------------------------------------------------------
 
+/** New units, services and branches come from the platform team; owners edit what they have. */
+function PlatformAdds({ what }: { what: string }) {
+  return <p className="text-sm text-stone-500">Mau tambah {what}? Hubungi tim platform, kami yang menambahkannya.</p>;
+}
+
+function Thumb({ src }: { src?: string }) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className="size-10 shrink-0 rounded-md object-cover" loading="lazy" />
+  ) : (
+    <span className="size-10 shrink-0 rounded-md bg-stone-100" />
+  );
+}
+
+function ImageField({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+  return (
+    <Field label="URL foto" hint="Tampil di halaman booking">
+      <div className="flex items-center gap-2">
+        <Thumb src={value} />
+        <Input type="url" value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="https://…" />
+      </div>
+    </Field>
+  );
+}
+
 function Courts({ branch }: { branch: Branch }) {
+  const s = useSession();
   const v = useVertical();
   const res = useLiveQuery<Resource>(() => collection(clientDb(), "branches", branch.id, "resources"), `m-res:${branch.id}`);
   const [editing, setEditing] = useState<Resource | null>(null);
@@ -267,19 +308,23 @@ function Courts({ branch }: { branch: Branch }) {
   if (res.loading) return <PageLoading />;
   return (
     <div className="space-y-3">
-      <Button
-        size="sm"
-        onClick={() =>
-          setEditing({ id: "", branchId: branch.id, name: "", type: "", active: true, sortOrder: list.length + 1 })
-        }
-      >
-        <IconPlus /> {v.resource}
-      </Button>
+      {s.can("platform") ? (
+        <Button
+          size="sm"
+          onClick={() =>
+            setEditing({ id: "", branchId: branch.id, name: "", type: "", imageUrl: "", active: true, sortOrder: list.length + 1 })
+          }
+        >
+          <IconPlus /> {v.resource}
+        </Button>
+      ) : (
+        <PlatformAdds what={v.resourceLower} />
+      )}
       <Card className="divide-y divide-stone-100">
         {list.length === 0 && <p className="p-4 text-sm text-stone-500">Belum ada {v.resourceLower}.</p>}
         {list.map((r) => (
           <button key={r.id} onClick={() => setEditing(r)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-stone-50">
-            <span className="w-6 text-stone-500 tabular-nums">{r.sortOrder}</span>
+            <Thumb src={r.imageUrl} />
             <span className="flex-1 font-medium">{r.name}</span>
             <span className="text-stone-500">{r.type}</span>
             {!r.active && <Badge className="bg-stone-100 text-stone-600">nonaktif</Badge>}
@@ -322,6 +367,7 @@ function CourtForm({ initial, onSaved }: { initial: Resource; onSaved: () => voi
           <Input type="number" min={0} value={r.sortOrder} onChange={(e) => setR({ ...r, sortOrder: Number(e.target.value) })} />
         </Field>
       </div>
+      <ImageField value={r.imageUrl} onChange={(imageUrl) => setR({ ...r, imageUrl })} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={r.active} onChange={(e) => setR({ ...r, active: e.target.checked })} className="size-4 accent-[var(--brand)]" />
         Aktif (bisa dibooking)
@@ -579,6 +625,7 @@ function Blockouts({ branch }: { branch: Branch }) {
 // ---------------------------------------------------------------------------
 
 function Services({ branch }: { branch: Branch }) {
+  const s = useSession();
   const v = useVertical();
   const db = clientDb();
   const svc = useLiveQuery<Service>(() => query(collection(db, "services"), where("branchId", "==", branch.id)), `m-svc:${branch.id}`);
@@ -593,18 +640,23 @@ function Services({ branch }: { branch: Branch }) {
         harganya bisa tetap (misal potong rambut 30 menit Rp60.000) atau dihitung dari harga per jam. Kosongkan untuk jual per jam
         biasa seperti lapangan futsal.
       </p>
-      <Button
-        size="sm"
-        onClick={() =>
-          setEditing({ id: "", branchId: branch.id, name: "", description: "", durationMinutes: branch.slotMinutes, price: null, resourceIds: null, active: true, sortOrder: list.length + 1 })
-        }
-      >
-        <IconPlus /> {v.serviceLabel}
-      </Button>
+      {s.can("platform") ? (
+        <Button
+          size="sm"
+          onClick={() =>
+            setEditing({ id: "", branchId: branch.id, name: "", description: "", durationMinutes: branch.slotMinutes, price: null, resourceIds: null, imageUrl: "", active: true, sortOrder: list.length + 1 })
+          }
+        >
+          <IconPlus /> {v.serviceLabel}
+        </Button>
+      ) : (
+        <PlatformAdds what={v.serviceLabel.toLowerCase()} />
+      )}
       <Card className="divide-y divide-stone-100">
         {list.length === 0 && <p className="p-4 text-sm text-stone-500">Belum ada {v.serviceLabel.toLowerCase()}. Booking dijual per jam.</p>}
         {list.map((x) => (
           <button key={x.id} onClick={() => setEditing(x)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left text-sm hover:bg-stone-50">
+            <Thumb src={x.imageUrl} />
             <span className="min-w-40 flex-1">
               <span className="block font-medium">{x.name}</span>
               <span className="block text-xs text-stone-500">{x.description}</span>
@@ -667,6 +719,7 @@ function ServiceForm({ initial, branch, resources, onSaved }: { initial: Service
           Aktif
         </label>
       </div>
+      <ImageField value={x.imageUrl} onChange={(imageUrl) => setX({ ...x, imageUrl })} />
       <div>
         <p className="mb-1.5 font-medium text-stone-700">Bisa dikerjakan oleh / di</p>
         <div className="flex flex-wrap gap-1.5">

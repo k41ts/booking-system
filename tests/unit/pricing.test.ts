@@ -84,6 +84,7 @@ import type { Member, Voucher } from "@/lib/types";
 
 const member = (m: Partial<Member> = {}): Member => ({
   id: "0812",
+  businessId: "biz1",
   name: "M",
   phone: "0812",
   tier: "Gold",
@@ -96,6 +97,7 @@ const member = (m: Partial<Member> = {}): Member => ({
 });
 const voucher = (v: Partial<Voucher> = {}): Voucher => ({
   id: "PROMO",
+  businessId: "biz1",
   code: "PROMO",
   description: "",
   type: "percent",

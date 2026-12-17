@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { collection } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { useSession } from "@/components/admin/session";
 import { Alert, Badge, Button, Card, Field, Input, Modal, PageLoading, Select } from "@/components/ui";
 import { clientDb } from "@/lib/firebase/client";
@@ -11,13 +11,16 @@ import { addDays, formatDateId, formatRupiah, jakartaNow } from "@/lib/time";
 import type { Voucher } from "@/lib/types";
 import { IconPlus } from "@/components/icons";
 
-type Draft = Omit<Voucher, "id" | "usedCount">;
+type Draft = Omit<Voucher, "id" | "usedCount" | "businessId">;
 
 export default function VouchersPage() {
   const s = useSession();
   const now = useNow(60_000);
   const today = jakartaNow(now).date;
-  const vouchers = useLiveQuery<Voucher>(() => collection(clientDb(), "vouchers"), "vouchers");
+  const vouchers = useLiveQuery<Voucher>(
+    () => (s.businessId ? query(collection(clientDb(), "vouchers"), where("businessId", "==", s.businessId)) : null),
+    `vouchers:${s.businessId}`,
+  );
   const [editing, setEditing] = useState<{ draft: Draft; isNew: boolean; used: number } | null>(null);
   if (!s.can("owner")) return <Alert>Halaman ini khusus owner.</Alert>;
   const list = [...vouchers.data].sort((a, b) => b.validUntil.localeCompare(a.validUntil));
@@ -185,7 +188,7 @@ function VoucherForm({ draft, isNew, used, onDone }: { draft: Draft; isNew: bool
           Simpan
         </Button>
         {!isNew && (
-          <Button type="button" variant="danger" onClick={() => run(() => api(`/api/admin/vouchers?id=${v.code}`, { method: "DELETE" }))}>
+          <Button type="button" variant="danger" onClick={() => run(() => api(`/api/admin/vouchers?id=${encodeURIComponent(`${s.businessId}_${v.code}`)}`, { method: "DELETE" }))}>
             {used > 0 ? "Nonaktifkan" : "Hapus"}
           </Button>
         )}

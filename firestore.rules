@@ -2,43 +2,59 @@ rules_version = '2';
 
 // Every write goes through the Next.js API (firebase-admin bypasses these rules),
 // so clients get read access only, and only to what they need.
+//
+// Roles (custom claims): platform (the marketplace team, sees everything),
+// owner / branch_admin / cashier (one business; branchIds lists the branches
+// they may see, every branch of the business for an owner). Customers are
+// signed-in users without a role.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function role() { return request.auth.token.role; }
-    function isStaff() { return signedIn() && role() in ['owner', 'branch_admin', 'cashier']; }
-    function isOwner() { return signedIn() && role() == 'owner'; }
-    function canBranch(branchId) {
-      return isStaff() && (isOwner() || branchId in request.auth.token.branchIds);
+    function isPlatform() { return signedIn() && role() == 'platform'; }
+    function isStaff() { return signedIn() && role() in ['platform', 'owner', 'branch_admin', 'cashier']; }
+    function inBusiness(businessId) {
+      return isPlatform() || (isStaff() && request.auth.token.businessId == businessId);
     }
+    function ownerOf(businessId) {
+      return isPlatform() || (signedIn() && role() == 'owner' && request.auth.token.businessId == businessId);
+    }
+    function canBranch(branchId) {
+      return isPlatform() || (isStaff() && branchId in request.auth.token.branchIds);
+    }
+    function isCustomer(uid) { return signedIn() && request.auth.uid == uid; }
 
-    // Public catalogue: what the booking page needs. No personal data here.
+    // Public catalogue: what the marketplace and booking pages need. No personal data.
+    match /businesses/{id} { allow read: if true; }
     match /branches/{branchId} {
       allow read: if true;
       match /resources/{resourceId} {
         allow read: if true;
       }
     }
+    match /services/{id} { allow read: if true; }
     match /pricingRules/{id} { allow read: if true; }
     match /blockouts/{id} { allow read: if true; }
     match /settings/{id} { allow read: if true; }
-    // Locks carry only branch, court, time, status and a booking id.
+    // Locks carry only branch, unit, time, status and a booking id.
     match /slotLocks/{id} { allow read: if true; }
 
-    // Customer data: staff of that branch only.
-    match /bookings/{id} { allow read: if canBranch(resource.data.branchId); }
+    // Bookings: staff of that branch, and the customer whose account made it.
+    match /bookings/{id} {
+      allow read: if canBranch(resource.data.branchId) || isCustomer(resource.data.customerUid);
+    }
     match /payments/{id} { allow read: if canBranch(resource.data.branchId); }
-
-    // Packages are part of the public catalogue.
-    match /services/{id} { allow read: if true; }
-    // Members hold phone numbers; voucher codes are not public either.
-    match /members/{id} { allow read: if isStaff(); }
-    match /vouchers/{id} { allow read: if isStaff(); }
     match /notifications/{id} { allow read: if canBranch(resource.data.branchId); }
 
-    match /users/{uid} { allow read: if isOwner() || (signedIn() && request.auth.uid == uid); }
+    // Members hold phone numbers; voucher codes are not public either.
+    match /members/{id} { allow read: if inBusiness(resource.data.businessId); }
+    match /vouchers/{id} { allow read: if inBusiness(resource.data.businessId); }
+
+    match /customers/{uid} { allow read: if isCustomer(uid); }
+    match /users/{uid} { allow read: if isCustomer(uid) || ownerOf(resource.data.businessId); }
     match /auditLogs/{id} {
-      allow read: if isOwner() || (signedIn() && role() == 'branch_admin' && canBranch(resource.data.branchId));
+      allow read: if ownerOf(resource.data.businessId)
+        || (signedIn() && role() == 'branch_admin' && canBranch(resource.data.branchId));
     }
 
     match /{document=**} { allow read, write: if false; }

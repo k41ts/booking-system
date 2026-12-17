@@ -29,9 +29,35 @@ export const DEFAULT_POLICY: CustomerPolicy = {
   maxReschedules: 1,
 };
 
-export interface Branch {
+/**
+ * A business on the platform (a futsal operator, a barbershop chain…). Only
+ * the platform team creates businesses; their owners run them from /admin.
+ */
+export interface Business {
   id: string;
   name: string;
+  category: Vertical;
+  tagline: string;
+  description: string;
+  city: string;
+  coverUrl: string;
+  logoUrl: string;
+  primaryColor: string;
+  whatsapp: string;
+  active: boolean;
+  createdAt: number;
+}
+
+export interface Branch {
+  id: string;
+  businessId: string;
+  name: string;
+  /** Kota and area, for search. */
+  city: string;
+  area: string;
+  imageUrl?: string;
+  /** Lowest price a customer can pay here, kept in step with pricing rules and services. */
+  priceFrom?: number | null;
   address: string;
   phone?: string;
   slotMinutes: number;
@@ -48,6 +74,7 @@ export interface Resource {
   name: string;
   /** Free text: jenis lantai, ukuran studio, level kapster… */
   type: string;
+  imageUrl?: string;
   active: boolean;
   sortOrder: number;
 }
@@ -66,12 +93,14 @@ export interface Service {
   price: number | null;
   /** null = every resource of the branch. */
   resourceIds: string[] | null;
+  imageUrl?: string;
   active: boolean;
   sortOrder: number;
 }
 
 export interface Member {
-  id: string; // normalised phone number
+  id: string; // `${businessId}_${phone}`
+  businessId: string;
   name: string;
   phone: string;
   tier: string;
@@ -84,7 +113,8 @@ export interface Member {
 }
 
 export interface Voucher {
-  id: string; // = code
+  id: string; // `${businessId}_${code}`
+  businessId: string;
   code: string;
   description: string;
   type: "percent" | "fixed";
@@ -171,6 +201,7 @@ export interface BookingHistoryEntry {
 export interface Booking {
   id: string;
   code: string;
+  businessId: string;
   branchId: string;
   resourceId: string;
   serviceId?: string | null;
@@ -193,6 +224,8 @@ export interface Booking {
   rescheduleCount: number;
   /** Weekly recurring bookings share a series id. */
   seriesId?: string | null;
+  /** Set when a signed-in customer made the booking. */
+  customerUid?: string | null;
   paymentPlan: "dp" | "full" | "pay_at_venue";
   source: BookingSource;
   createdBy: string;
@@ -208,6 +241,7 @@ export type PaymentStatus = "pending" | "paid" | "failed" | "expired";
 export interface Payment {
   id: string;
   bookingId: string;
+  businessId: string;
   branchId: string;
   /** simulator = the built-in payment gateway simulation. */
   provider: "simulator" | "cash";
@@ -221,10 +255,14 @@ export interface Payment {
   raw?: unknown;
 }
 
-export type Role = "owner" | "branch_admin" | "cashier";
+/** platform = the team running the marketplace: creates businesses and sees all of them. */
+export type Role = "platform" | "owner" | "branch_admin" | "cashier";
 
 export interface StaffClaims {
   role: Role;
+  /** Empty for platform. */
+  businessId: string;
+  /** Owners carry every branch of their business; kept in sync when a branch is added. */
   branchIds: string[];
 }
 
@@ -235,10 +273,28 @@ export interface StaffUser extends StaffClaims {
   disabled?: boolean;
 }
 
-export type Vertical = "futsal" | "studio" | "barbershop" | "salon";
+export type Vertical =
+  | "futsal"
+  | "padel"
+  | "badminton"
+  | "tenis"
+  | "billiard"
+  | "ps"
+  | "karaoke"
+  | "studio"
+  | "barbershop"
+  | "salon";
 
+/** A signed-up customer. */
+export interface CustomerProfile {
+  name: string;
+  phone: string;
+  email: string;
+  createdAt: number;
+}
+
+/** The marketplace itself (settings/brand). */
 export interface Brand {
-  vertical: Vertical;
   businessName: string;
   tagline: string;
   logoUrl: string;
@@ -252,6 +308,7 @@ export interface AuditLog {
   actorEmail?: string;
   action: string;
   target: string;
+  businessId?: string | null;
   branchId?: string | null;
   details?: Record<string, unknown>;
 }
@@ -265,6 +322,7 @@ export interface Notification {
   template: string;
   body: string;
   bookingId: string | null;
+  businessId: string | null;
   branchId: string | null;
   /** Nothing is actually sent: messages are recorded as a simulation. */
   status: "simulated";

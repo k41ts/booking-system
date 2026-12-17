@@ -4,7 +4,7 @@ Record of design decisions. Read this before changing the UI.
 
 ## Direction
 
-Operate-mode product UI: a booking tool customers finish in under a minute and a dashboard staff use all day. Calm warm-neutral surfaces, one brand colour, no ornament. White-label: the brand colour, name, logo and business type (futsal, studio, barbershop, salon) come from `settings/brand`, so nothing may hardcode a client's look.
+Operate-mode product UI: a booking tool customers finish in under a minute and a dashboard staff use all day. Calm warm-neutral surfaces, one brand colour, no ornament. Marketplace: the platform shell (header, home, /mitra, /akun) uses the marketplace colour from `settings/brand` (Slotku, `#0f766e`). Each business carries its own `primaryColor`; `BusinessProvider` sets `--brand` on a wrapper, so the booking flow, the status page and the dashboard take that business's colour. Nothing may hardcode a business's look.
 
 ## Colour
 
@@ -53,7 +53,11 @@ All of it sits inside `prefers-reduced-motion: no-preference`. Hover styles rely
 
 ## Home (public)
 
-The app's signature, the slot grid, is the hero: a live "Jadwal hari ini" board with one row of bars per court for every branch, brand = free, stone-200 = taken, start and closing time under each branch. Next to it the business name at `text-5xl`, the tagline and one primary action. Branch cards carry only real data: open/closed now, price from, today's hours, number of courts, the next four free times. No invented stats, no feature cards, no testimonials.
+A marketplace, not a landing page. Left-aligned question headline ("Mau main, nyanyi, atau potong rambut hari ini?"), search box + city select (URL params `q`, `kategori`, `kota`), then a horizontal rail of photo category tiles with a count, then the venue grid (3 / 2 / 1 columns). A venue card is a 4:3 photo with the category chip, business name, branch · area · city (deduped), "mulai" price and today's hours with an open-now dot. Open venues sort first. One dark partner band at the end linking to /mitra. No invented stats, no feature cards, no testimonials.
+
+## Photos
+
+Every business, branch, unit and service has a real photo (`imageUrl`). Demo photos come from Pexels' CDN and are resized through `sized()` / `srcSet()` in `src/lib/image.ts`, rendered by `Photo` (plain `<img>`, lazy, `object-cover`). Photos with readable brand logos are excluded. Units are picked from a horizontal rail of photo cards; services show a square thumbnail.
 
 ## Components
 
@@ -61,4 +65,4 @@ The app's signature, the slot grid, is the hero: a live "Jadwal hari ini" board 
 
 ## Wording
 
-Indonesian, casual-polite ("kamu"), task-first. Domain nouns come from `src/lib/vertical.ts` (Lapangan / Studio / Kapster / Stylist, Paket / Layanan). Anything simulated says so plainly ("Simulasi · tanpa uang sungguhan", WA outbox "tidak benar-benar dikirim").
+Indonesian, casual-polite ("kamu"), task-first. Domain nouns come from `src/lib/vertical.ts` per category (Lapangan / Meja / Unit / Room / Studio / Kapster / Stylist, Paket / Layanan). Anything simulated says so plainly ("Simulasi · tanpa uang sungguhan", WA outbox "tidak benar-benar dikirim").

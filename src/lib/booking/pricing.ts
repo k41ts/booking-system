@@ -1,4 +1,4 @@
-import type { Discount, DpRule, Member, PricingRule, Voucher } from "../types";
+import type { Discount, DpRule, Member, PricingRule, Service, Voucher } from "../types";
 import { dayOfWeek, toMinutes } from "../time";
 
 export interface SlotRef {
@@ -151,4 +151,18 @@ export function applyDiscounts(
 
 export function normalizeVoucherCode(code: string): string {
   return code.trim().toUpperCase().replace(/\s+/g, "");
+}
+
+/**
+ * The "mulai dari" price shown on the marketplace: the cheapest active
+ * service, or the cheapest slot when the branch sells plain slots.
+ */
+export function lowestPrice(rules: PricingRule[], services: Service[], slotMinutes: number): number | null {
+  const minSlot = rules.length ? Math.min(...rules.map((r) => r.pricePerSlot)) : null;
+  const active = services.filter((s) => s.active);
+  if (!active.length) return minSlot;
+  const prices = active
+    .map((s) => s.price ?? (minSlot == null ? null : minSlot * (s.durationMinutes / slotMinutes)))
+    .filter((p): p is number => p != null);
+  return prices.length ? Math.min(...prices) : null;
 }

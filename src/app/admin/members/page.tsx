@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { collection } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { useSession } from "@/components/admin/session";
 import { Alert, Badge, Button, Card, Field, Input, Modal, PageLoading } from "@/components/ui";
 import { clientDb } from "@/lib/firebase/client";
@@ -11,23 +11,26 @@ import { formatDateId, jakartaNow } from "@/lib/time";
 import type { Member } from "@/lib/types";
 import { IconPlus } from "@/components/icons";
 
-type Draft = Omit<Member, "id" | "createdAt">;
+type Draft = Omit<Member, "id" | "createdAt" | "businessId">;
 
 export default function MembersPage() {
   const s = useSession();
   const now = useNow(60_000);
   const today = jakartaNow(now).date;
-  const members = useLiveQuery<Member>(() => collection(clientDb(), "members"), "members");
+  const members = useLiveQuery<Member>(
+    () => (s.businessId ? query(collection(clientDb(), "members"), where("businessId", "==", s.businessId)) : null),
+    `members:${s.businessId}`,
+  );
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<{ draft: Draft; isNew: boolean } | null>(null);
 
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase();
     return members.data
-      .filter((m) => s.role === "owner" || !m.branchIds || m.branchIds.some((b) => s.branchIds.includes(b)))
+      .filter((m) => s.can("owner") || !m.branchIds || m.branchIds.some((b) => s.branchIds.includes(b)))
       .filter((m) => !n || m.name.toLowerCase().includes(n) || m.phone.includes(n) || m.tier.toLowerCase().includes(n))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [members.data, q, s.role, s.branchIds]);
+  }, [members.data, q, s]);
 
   if (!s.can("manage")) return <Alert>Halaman ini khusus owner dan admin cabang.</Alert>;
   const branchName = (id: string) => s.branches.find((b) => b.id === id)?.name ?? id;
@@ -49,7 +52,7 @@ export default function MembersPage() {
                 phone: "",
                 tier: "Silver",
                 discountPercent: 10,
-                branchIds: s.role === "owner" ? null : [...s.branchIds],
+                branchIds: s.can("owner") ? null : [...s.branchIds],
                 validUntil: null,
                 active: true,
               },
@@ -128,7 +131,7 @@ function MemberForm({ initial, isNew, onDone }: { initial: Draft; isNew: boolean
   const toggleBranch = (id: string) => {
     const cur = m.branchIds ?? [];
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-    setM({ ...m, branchIds: next.length ? next : s.role === "owner" ? null : cur });
+    setM({ ...m, branchIds: next.length ? next : s.can("owner") ? null : cur });
   };
   return (
     <form
@@ -161,7 +164,7 @@ function MemberForm({ initial, isNew, onDone }: { initial: Draft; isNew: boolean
       </div>
       <fieldset>
         <legend className="mb-1.5 font-medium text-stone-700">Berlaku di cabang</legend>
-        {s.role === "owner" && (
+        {s.can("owner") && (
           <label className="mb-1 flex items-center gap-2">
             <input type="checkbox" checked={!m.branchIds} onChange={(e) => setM({ ...m, branchIds: e.target.checked ? null : [] })} className="accent-[var(--brand)]" />
             Semua cabang
@@ -181,7 +184,7 @@ function MemberForm({ initial, isNew, onDone }: { initial: Draft; isNew: boolean
           Simpan
         </Button>
         {!isNew && s.can("owner") && (
-          <Button type="button" variant="danger" onClick={() => run(() => api(`/api/admin/members?id=${encodeURIComponent(m.phone)}`, { method: "DELETE" }))}>
+          <Button type="button" variant="danger" onClick={() => run(() => api(`/api/admin/members?id=${encodeURIComponent(`${s.businessId}_${m.phone}`)}`, { method: "DELETE" }))}>
             Hapus
           </Button>
         )}

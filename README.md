@@ -1,6 +1,8 @@
-# Booking Online (white-label, demo)
+# Slotku: marketplace booking (demo)
 
-Sistem booking untuk usaha berbasis jadwal: **lapangan futsal, studio foto, barbershop, salon**. Satu codebase, di-deploy per klien. Jenis usaha, nama, logo dan warna diatur dari dashboard, dan istilah di layar ikut menyesuaikan (Lapangan / Studio / Kapster / Stylist).
+Satu tempat buat booking apa pun yang disewa per jam atau per sesi: **futsal & mini soccer, padel, badminton, tenis, biliar, rental PS, karaoke, studio foto, barbershop, salon**. Pelanggan bisa cari, filter, dan booking di semua bisnis dari satu halaman. Setiap bisnis punya dashboard sendiri dengan cabang, staf, harga, member dan voucher.
+
+**Bisnis tidak bisa daftar sendiri.** Calon mitra menghubungi tim platform lewat halaman `/mitra`. Tim platform (role `platform`) yang membuat bisnis, akun owner, cabang, unit dan layanan dari menu **Semua bisnis**. Setelah itu owner cukup mengubah harga, jam buka, blokir, member, voucher, staf dan profil bisnis. Owner tidak bisa menambah cabang, unit atau layanan sendiri.
 
 > **Ini versi demo.** Pembayaran memakai **simulasi payment gateway** bawaan: tidak ada uang yang berpindah dan tidak ada provider pembayaran yang dipakai. Notifikasi WhatsApp juga simulasi (dicatat di dashboard, tidak dikirim).
 
@@ -12,8 +14,12 @@ Sistem booking untuk usaha berbasis jadwal: **lapangan futsal, studio foto, barb
 - Bayar DP atau lunas lewat halaman pembayaran simulasi (QRIS, Virtual Account BCA/BNI/Mandiri, GoPay/OVO/ShopeePay).
 - Halaman booking dengan kode + QR, riwayat pembayaran, **batal sendiri** (refund sesuai kebijakan cabang) dan **ganti jadwal sendiri**.
 - Cek booking pakai kode + nomor HP.
+- Daftar/masuk (opsional): data diri terisi otomatis dan semua booking ada di **Booking saya** (`/akun`). Tanpa akun tetap bisa booking.
 
-**Staf** (owner / admin cabang / kasir)
+**Tim platform**
+- Daftar semua bisnis (sembunyikan/tayangkan), buat bisnis baru beserta akun owner-nya, pindah ke bisnis mana pun untuk mengatur cabang, unit, layanan dan harga. Atur nama, tagline, warna dan WhatsApp marketplace.
+
+**Staf bisnis** (owner / admin cabang / kasir)
 - Kalender per cabang, booking walk-in/telepon, **booking rutin mingguan** (2-12 minggu, minggu yang bentrok dilewati), check-in, pelunasan, pindah jadwal, batal, **refund**, kirim pengingat WA.
 - Daftar booking + export CSV, **laporan** (pendapatan per hari, okupansi, jam ramai, sumber booking, diskon, pelanggan teratas, perbandingan cabang).
 - **Member** (diskon %, tier, masa berlaku, per cabang), **voucher** (persen/nominal, maks potongan, min. transaksi, kuota, periode, per cabang).
@@ -30,29 +36,25 @@ Butuh Node 20+, Java 21 (untuk emulator Firestore) dan Firebase CLI (`npm i -g f
 npm install
 cp .env.example .env.local          # nilai default sudah cocok untuk emulator
 npm run emulators                   # terminal 1: Firestore :8180, Auth :9199, UI :4010
-npm run seed                        # terminal 2: demo futsal (MENGHAPUS isi emulator)
+npm run seed                        # terminal 2: data demo marketplace (MENGHAPUS isi emulator)
 npm run dev                         # http://localhost:3000
 ```
 
-Demo jenis usaha lain (pakai satu per satu, seed menghapus data sebelumnya):
-
-```bash
-npm run seed -- --vertical=studio       # Snapshot Studio: paket foto, studio, slot 30 menit
-npm run seed -- --vertical=barbershop   # Kapten Barber: layanan per kapster, slot 30 menit
-npm run seed -- --vertical=futsal       # Arena Kita: lapangan per jam, harga jam sibuk
-```
-
-Setiap demo berisi 2 cabang, booking yang akan datang, riwayat ±45 hari (buat laporan), member, voucher dan pesan WA contoh.
+Data demo: 17 bisnis fiktif di 10 kategori, 25 cabang di Jabodetabek dan Bandung. Setiap lapangan, meja, room, kapster dan layanan punya foto. Isinya juga booking 2 minggu ke belakang sampai seminggu ke depan, member, voucher, dan pesan WA contoh. Total ±12 ribu dokumen, masih di bawah kuota tulis harian paket Spark (20 ribu). Foto diambil dari [Pexels](https://www.pexels.com/license/), gratis dipakai tanpa atribusi, dan di-load dari CDN Pexels.
 
 | Akun (password `demo12345`) | Role |
 | --- | --- |
-| `owner@demo.test` | Owner, semua cabang |
-| `admin.<cabang-1>@demo.test` (mis. `admin.kemang`, `admin.senopati`, `admin.tebet`) | Admin cabang |
-| `kasir.<cabang-2>@demo.test` (mis. `kasir.bsd`, `kasir.dago`, `kasir.depok`) | Kasir |
+| `platform@demo.test` | Tim platform: semua bisnis |
+| `owner@demo.test` | Owner Arena Kita (futsal), semua cabangnya |
+| `admin.kemang@demo.test` | Admin cabang Arena Kita Kemang |
+| `kasir.bsd@demo.test` | Kasir Arena Kita BSD |
+| `owner.<id-bisnis>@demo.test` (mis. `owner.rally-padel`, `owner.kapten-barber`, `owner.cue-lounge`) | Owner bisnis lain |
+| `pelanggan@demo.test` | Pelanggan dengan riwayat booking di beberapa bisnis |
 
 Buat dicoba saat demo:
 - Nomor member: `081299990000` (Gold, diskon 20%).
-- Voucher: `HEMAT20` (20% maks Rp50.000), `POTONG25K` (min. Rp100.000), `SEKALI` (kuota 1, buat nunjukin kuota habis).
+- Voucher Arena Kita: `HEMAT20` (20% maks Rp50.000), `POTONG25K` (min. Rp100.000), `SEKALI` (kuota 1, buat nunjukin kuota habis). Bisnis lain: `HEMAT10`.
+- Member dan voucher berlaku per bisnis; nomor yang sama bisa jadi member di beberapa bisnis.
 - Di halaman bayar: **Bayar berhasil**, **Gagal**, atau **Biarkan expired**.
 
 Port emulator sengaja bukan default (8080/9099) supaya tidak bentrok dengan project Firebase lain di mesin yang sama.
@@ -77,7 +79,7 @@ Yang dibooking selalu **resource** (lapangan, studio, kapster) dalam **slot** (d
 - **per slot** (futsal): pelanggan pilih beberapa jam berurutan, harga dari aturan harga (prioritas tertinggi menang; seri dimenangkan aturan yang menyebut resource tertentu), atau
 - **per layanan/paket** (studio, barbershop): pelanggan pilih layanan dulu; durasinya tetap, harganya tetap atau dihitung dari harga per jam, dan bisa dibatasi ke resource tertentu (misal "Coloring" hanya untuk senior barber).
 
-Istilah di layar diambil dari `src/lib/vertical.ts` sesuai jenis usaha di pengaturan.
+Istilah di layar (Lapangan, Meja, Unit, Room, Studio, Kapster, Stylist) diambil dari `src/lib/vertical.ts` sesuai kategori bisnisnya.
 
 ### Anti double booking
 
@@ -105,18 +107,19 @@ Refund (pembatalan pelanggan, booking bermasalah) dicatat sebagai pembayaran ber
 
 - Semua penulisan lewat API Next.js (firebase-admin). Client tidak pernah menulis ke Firestore; `firestore.rules` hanya memberi akses baca.
 - Publik hanya bisa membaca katalog (cabang, resource, layanan, harga, blokir, branding) dan kunci slot, yang tidak berisi data pribadi.
-- `bookings`, `payments`, `notifications`, `auditLogs` hanya untuk staf cabang terkait; `members` dan `vouchers` hanya untuk staf. Role dan cabang ada di custom claims Firebase Auth dan dicek di rules maupun API.
+- `bookings`, `payments`, `notifications`, `auditLogs` hanya untuk staf cabang terkait. `members` dan `vouchers` hanya untuk staf bisnis pemiliknya. Pelanggan yang login hanya bisa membaca booking dari akunnya sendiri. Role, bisnis dan cabang ada di custom claims Firebase Auth (`{role, businessId, branchIds}`) dan dicek di rules maupun API.
 - Halaman booking `/booking/{id}` memakai ID acak 20 karakter dan menyamarkan nomor HP; batal/ganti jadwal wajib mengonfirmasi nomor HP pemesan.
 
 ### Role
 
-| | Owner | Admin cabang | Kasir |
-| --- | --- | --- | --- |
-| Booking, check-in, pelunasan, pindah jadwal, pengingat WA | semua cabang | cabangnya | cabangnya |
-| Batalkan booking, refund | ✓ | ✓ | |
-| Laporan, member, log aktivitas | ✓ | cabangnya | |
-| Resource, layanan, harga, jam buka, kebijakan, blokir | ✓ | cabangnya | |
-| Tambah cabang, voucher, staf, branding & jenis usaha | ✓ | | |
+| | Platform | Owner | Admin cabang | Kasir |
+| --- | --- | --- | --- | --- |
+| Booking, check-in, pelunasan, pindah jadwal, pengingat WA | semua bisnis | semua cabangnya | cabangnya | cabangnya |
+| Batalkan booking, refund | ✓ | ✓ | ✓ | |
+| Laporan, member, log aktivitas | ✓ | ✓ | cabangnya | |
+| Harga, jam buka, kebijakan, blokir, edit unit & layanan | ✓ | ✓ | cabangnya | |
+| Voucher, staf, profil bisnis | ✓ | ✓ | | |
+| Tambah bisnis, cabang, unit, layanan; pengaturan marketplace | ✓ | | | |
 
 ## Struktur
 
@@ -129,8 +132,10 @@ src/app/api/          route publik (quote, booking, aksi pelanggan, simulator, w
 src/app/book/         alur booking pelanggan
 src/app/bayar/        halaman pembayaran simulasi
 src/app/booking/      status booking, batal / ganti jadwal
-src/app/admin/        dashboard staf
-scripts/seed.ts       data demo (futsal, studio, barbershop)
+src/app/admin/        dashboard staf + /admin/platform (tim platform)
+src/app/akun/         Booking saya (pelanggan)
+src/app/mitra/        halaman calon mitra
+scripts/seed.ts       data demo marketplace (10 kategori, foto Pexels)
 tests/                unit, integration (emulator), rules, e2e
 ```
 
@@ -139,4 +144,4 @@ tests/                unit, integration (emulator), rules, e2e
 1. Buat project Firebase, aktifkan Authentication (email/password) dan Firestore (region `asia-southeast2` Jakarta).
 2. `firebase deploy --only firestore:rules,firestore:indexes --project <id>`
 3. Deploy ke Vercel dengan env dari `.env.example`: `NEXT_PUBLIC_FIREBASE_*` dari config web app, `FIREBASE_SERVICE_ACCOUNT` (JSON service account satu baris), `NEXT_PUBLIC_USE_EMULATORS=false`, hapus `*_EMULATOR_HOST`, isi `PAYMENT_SIMULATOR_SECRET` dengan string acak (wajib di production) dan `PUBLIC_BASE_URL` dengan URL Vercel-nya.
-4. Buat akun owner pertama: buat user di Firebase Console, lalu set custom claim `{ "role": "owner", "branchIds": [] }` (misalnya lewat skrip kecil dengan firebase-admin). Sisanya (jenis usaha, cabang, resource, layanan, harga, staf, branding) diatur dari `/admin`.
+4. Buat akun tim platform pertama: buat user di Firebase Console, lalu set custom claim `{ "role": "platform", "businessId": "", "branchIds": [] }` (misalnya lewat skrip kecil dengan firebase-admin). Setelah itu bisnis, akun owner, cabang, unit dan layanan dibuat dari `/admin/platform`. Atau isi data demo dengan `npm run seed:production` (tambah `--reset` untuk menghapus data lama).

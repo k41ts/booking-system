@@ -1,12 +1,11 @@
 import type { Brand } from "./types";
 
-export const DEFAULT_BRAND_NAME = "Booking Online";
+export const DEFAULT_BRAND_NAME = "Slotku";
 
 export const DEFAULT_BRAND: Brand = {
-  vertical: "futsal",
   businessName: DEFAULT_BRAND_NAME,
-  tagline: "Pilih jadwal, bayar, beres.",
+  tagline: "Lapangan, meja biliar, studio, sampai kursi barbershop. Cari jadwal kosong, bayar, beres.",
   logoUrl: "",
-  primaryColor: "#15803d",
+  primaryColor: "#0f766e",
   whatsapp: "",
 };

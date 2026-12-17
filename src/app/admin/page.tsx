@@ -34,7 +34,7 @@ export default function CalendarPage() {
   const selected = day.bookings.find((b) => b.id === selectedId) ?? null;
 
   if (!s.branchId) {
-    return <Card className="p-6 text-sm text-stone-600">Belum ada cabang. {s.can("owner") && "Tambahkan di menu Cabang & harga."}</Card>;
+    return <Card className="p-6 text-sm text-stone-600">Belum ada cabang. {s.can("platform") ? "Tambahkan di menu Cabang & harga." : "Tim platform akan menyiapkannya untuk kamu."}</Card>;
   }
   if (day.loading) return <PageLoading />;
   if (!day.branch) return <Alert>Cabang tidak ditemukan.</Alert>;

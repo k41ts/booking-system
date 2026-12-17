@@ -91,7 +91,13 @@ export const col = {
   users: "users",
   auditLogs: "auditLogs",
   settings: "settings",
+  businesses: "businesses",
+  customers: "customers",
 } as const;
+
+/** Members and vouchers belong to one business: their ids carry its id. */
+export const memberDocId = (businessId: string, phone: string) => `${businessId}_${phone}`;
+export const voucherDocId = (businessId: string, code: string) => `${businessId}_${code}`;
 
 function withId<T>(snap: DocumentSnapshot): T {
   return { id: snap.id, ...(snap.data() as object) } as T;
@@ -257,15 +263,15 @@ function assertSellable(
   }
 }
 
-async function loadMember(db: Firestore, tx: Reader, phone: string): Promise<Member | null> {
+async function loadMember(db: Firestore, tx: Reader, businessId: string, phone: string): Promise<Member | null> {
   if (!phone) return null;
-  const snap = await read(tx, db.collection(col.members).doc(phone));
+  const snap = await read(tx, db.collection(col.members).doc(memberDocId(businessId, phone)));
   return snap.exists ? withId<Member>(snap) : null;
 }
 
-async function loadVoucher(db: Firestore, tx: Reader, code: string | null | undefined): Promise<Voucher | null> {
+async function loadVoucher(db: Firestore, tx: Reader, businessId: string, code: string | null | undefined): Promise<Voucher | null> {
   if (!code) return null;
-  const snap = await read(tx, db.collection(col.vouchers).doc(code));
+  const snap = await read(tx, db.collection(col.vouchers).doc(voucherDocId(businessId, code)));
   return snap.exists ? withId<Voucher>(snap) : null;
 }
 
@@ -292,6 +298,7 @@ async function collectStale(db: Firestore, tx: Transaction, lockSnaps: DocumentS
 
 /** Voucher usage changes are summed per code so each voucher doc is written once. */
 class VoucherLedger {
+  constructor(private businessId: string) {}
   private deltas = new Map<string, number>();
   private docs = new Map<string, Voucher | null>();
   add(code: string | null | undefined, delta: number) {
@@ -300,7 +307,7 @@ class VoucherLedger {
   }
   async load(db: Firestore, tx: Transaction) {
     for (const code of this.deltas.keys()) {
-      if (!this.docs.has(code)) this.docs.set(code, await loadVoucher(db, tx, code));
+      if (!this.docs.has(code)) this.docs.set(code, await loadVoucher(db, tx, this.businessId, code));
     }
   }
   seed(v: Voucher | null) {
@@ -310,7 +317,7 @@ class VoucherLedger {
     for (const [code, delta] of this.deltas) {
       const v = this.docs.get(code);
       if (!v || delta === 0) continue;
-      tx.update(db.collection(col.vouchers).doc(code), { usedCount: Math.max(0, v.usedCount + delta) });
+      tx.update(db.collection(col.vouchers).doc(v.id), { usedCount: Math.max(0, v.usedCount + delta) });
     }
   }
 }
@@ -332,8 +339,8 @@ export async function quoteBooking(db: Firestore, input: QuoteInput, opts: { now
   const subtotal = assertSellable(ctx, input, { nowMs, staff: false, ownBookingId: "__quote__" });
   const code = input.voucherCode ? normalizeVoucherCode(input.voucherCode) : null;
   const [member, voucher] = await Promise.all([
-    loadMember(db, null, input.phone ? normalizePhone(input.phone) : ""),
-    loadVoucher(db, null, code),
+    loadMember(db, null, ctx.branch.businessId, input.phone ? normalizePhone(input.phone) : ""),
+    loadVoucher(db, null, ctx.branch.businessId, code),
   ]);
   const priced = applyDiscounts(subtotal, ctx.branch.dp, {
     branchId: input.branchId,
@@ -359,6 +366,8 @@ export interface CreateBookingInput extends SlotRequest {
   cashPaid?: number;
   note?: string;
   seriesId?: string | null;
+  /** Signed-in customer account the booking belongs to. */
+  customerUid?: string | null;
 }
 
 export interface CreateBookingResult {
@@ -382,7 +391,8 @@ export async function createBooking(
   return runTx(db, async (tx) => {
     const nowMs = opts.nowMs ?? Date.now();
     const ctx = await loadSlotContext(db, tx, input);
-    const [member, voucher] = await Promise.all([loadMember(db, tx, customer.phone), loadVoucher(db, tx, voucherCode)]);
+    const biz = ctx.branch.businessId;
+    const [member, voucher] = await Promise.all([loadMember(db, tx, biz, customer.phone), loadVoucher(db, tx, biz, voucherCode)]);
     const subtotal = assertSellable(ctx, input, { nowMs, staff });
     const priced = applyDiscounts(subtotal, ctx.branch.dp, {
       branchId: input.branchId,
@@ -394,7 +404,7 @@ export async function createBooking(
     if (priced.voucherError) throw new BookingError("VOUCHER", priced.voucherError);
 
     const stale = await collectStale(db, tx, ctx.lockSnaps, nowMs);
-    const ledger = new VoucherLedger();
+    const ledger = new VoucherLedger(biz);
     ledger.seed(voucher);
     for (const s of stale) ledger.add(s.voucherCode, -1);
     if (voucherCode) ledger.add(voucherCode, +1);
@@ -410,6 +420,7 @@ export async function createBooking(
     const booking: Booking = {
       id: bookingRef.id,
       code: generateBookingCode(),
+      businessId: biz,
       branchId: input.branchId,
       resourceId: input.resourceId,
       serviceId: ctx.service?.id ?? null,
@@ -429,6 +440,7 @@ export async function createBooking(
       refundedAmount: 0,
       rescheduleCount: 0,
       seriesId: input.seriesId ?? null,
+      customerUid: input.customerUid ?? null,
       paymentPlan: input.paymentPlan,
       source: input.source,
       createdBy: input.createdBy,
@@ -443,6 +455,7 @@ export async function createBooking(
       payment = {
         id: payRef.id,
         bookingId: booking.id,
+        businessId: booking.businessId,
         branchId: booking.branchId,
         provider: "simulator",
         type: input.paymentPlan === "full" ? "full" : "dp",
@@ -458,6 +471,7 @@ export async function createBooking(
       const p: Payment = {
         id: payRef.id,
         bookingId: booking.id,
+        businessId: booking.businessId,
         branchId: booking.branchId,
         provider: "cash",
         type: cashPaid >= priced.total ? "full" : "dp",
@@ -520,7 +534,10 @@ export async function createRecurringBookings(
 
   return runTx(db, async (tx) => {
     const nowMs = opts.nowMs ?? Date.now();
-    const member = await loadMember(db, tx, customer.phone);
+    const branchSnap = await tx.get(db.collection(col.branches).doc(input.branchId));
+    if (!branchSnap.exists) throw new BookingError("NOT_FOUND", "Cabang tidak ditemukan");
+    const biz = branchSnap.get("businessId") as string;
+    const member = await loadMember(db, tx, biz, customer.phone);
     const dates = Array.from({ length: weeks }, (_, i) => addDays(input.date, i * 7));
     const plans: { date: string; ctx: SlotContext; priced: PricedBooking }[] = [];
     const skipped: RecurringResult["skipped"] = [];
@@ -543,7 +560,7 @@ export async function createRecurringBookings(
     }
     if (!plans.length) throw new BookingError("SLOT_TAKEN", "Semua minggu bentrok, tidak ada yang dibuat", { skipped });
 
-    const ledger = new VoucherLedger();
+    const ledger = new VoucherLedger(biz);
     for (const s of staleAll) ledger.add(s.voucherCode, -1);
     await ledger.load(db, tx);
 
@@ -555,6 +572,7 @@ export async function createRecurringBookings(
       const booking: Booking = {
         id: ref.id,
         code: generateBookingCode(),
+        businessId: biz,
         branchId: input.branchId,
         resourceId: input.resourceId,
         serviceId: ctx.service?.id ?? null,
@@ -642,7 +660,7 @@ export async function applyPaymentResult(
 
     const lockRefs = lockRefsFor(db, booking);
     const lockSnaps = await Promise.all(lockRefs.map((r) => tx.get(r)));
-    const voucher = booking.voucherCode ? await loadVoucher(db, tx, booking.voucherCode) : null;
+    const voucher = booking.voucherCode ? await loadVoucher(db, tx, booking.businessId, booking.voucherCode) : null;
     const history = [...booking.history];
 
     if (result.status === "paid") {
@@ -679,14 +697,14 @@ export async function applyPaymentResult(
           });
           // An expired booking had its voucher use returned; it is in use again.
           if (booking.status === "expired" && voucher) {
-            tx.update(db.collection(col.vouchers).doc(voucher.code), { usedCount: voucher.usedCount + 1 });
+            tx.update(db.collection(col.vouchers).doc(voucher.id), { usedCount: voucher.usedCount + 1 });
           }
           history.push({ at: nowMs, action: "payment_paid", by: "system", note: `${payment.type} via ${result.method ?? payment.provider}` });
         } else {
           status = "payment_conflict";
           releaseOwnLocks(tx, booking.id, lockRefs, lockSnaps);
           if (booking.status === "pending_payment" && voucher) {
-            tx.update(db.collection(col.vouchers).doc(voucher.code), { usedCount: Math.max(0, voucher.usedCount - 1) });
+            tx.update(db.collection(col.vouchers).doc(voucher.id), { usedCount: Math.max(0, voucher.usedCount - 1) });
           }
           history.push({ at: nowMs, action: "payment_conflict", by: "system", note: "Dibayar setelah slot diambil orang lain, perlu refund" });
         }
@@ -706,7 +724,7 @@ export async function applyPaymentResult(
     if (booking.status === "pending_payment") {
       status = result.status === "failed" ? "cancelled" : "expired";
       releaseOwnLocks(tx, booking.id, lockRefs, lockSnaps);
-      if (voucher) tx.update(db.collection(col.vouchers).doc(voucher.code), { usedCount: Math.max(0, voucher.usedCount - 1) });
+      if (voucher) tx.update(db.collection(col.vouchers).doc(voucher.id), { usedCount: Math.max(0, voucher.usedCount - 1) });
       history.push({
         at: nowMs,
         action: result.status === "failed" ? "payment_failed" : "payment_expired",
@@ -764,6 +782,7 @@ function refundPayment(db: Firestore, tx: Transaction, b: Booking, amount: numbe
   const ref = db.collection(col.payments).doc();
   tx.set(ref, {
     bookingId: b.id,
+    businessId: b.businessId,
     branchId: b.branchId,
     provider: "simulator",
     type: "refund",
@@ -793,9 +812,9 @@ async function cancelCore(
 ): Promise<CancelResult> {
   const refs = lockRefsFor(db, booking);
   const snaps = await Promise.all(refs.map((r) => tx.get(r)));
-  const voucher = booking.voucherCode ? await loadVoucher(db, tx, booking.voucherCode) : null;
+  const voucher = booking.voucherCode ? await loadVoucher(db, tx, booking.businessId, booking.voucherCode) : null;
   releaseOwnLocks(tx, booking.id, refs, snaps);
-  if (voucher) tx.update(db.collection(col.vouchers).doc(voucher.code), { usedCount: Math.max(0, voucher.usedCount - 1) });
+  if (voucher) tx.update(db.collection(col.vouchers).doc(voucher.id), { usedCount: Math.max(0, voucher.usedCount - 1) });
   if (refund > 0) refundPayment(db, tx, booking, refund, nowMs, "refund ke metode asal");
   const history = [
     ...booking.history,
@@ -934,6 +953,7 @@ export async function settleBooking(
     const payRef = db.collection(col.payments).doc();
     tx.set(payRef, {
       bookingId: booking.id,
+      businessId: booking.businessId,
       branchId: booking.branchId,
       provider: "cash",
       type: "pelunasan",
@@ -999,10 +1019,10 @@ export async function rescheduleBooking(
     const ctx = await loadSlotContext(db, tx, req);
     const oldRefs = lockRefsFor(db, booking);
     const oldSnaps = await Promise.all(oldRefs.map((r) => tx.get(r)));
-    const member = await loadMember(db, tx, booking.customer.phone);
+    const member = await loadMember(db, tx, booking.businessId, booking.customer.phone);
     const subtotal = assertSellable(ctx, req, { nowMs, staff: !byCustomer, ownBookingId: booking.id });
     const stale = await collectStale(db, tx, ctx.lockSnaps, nowMs, booking.id);
-    const ledger = new VoucherLedger();
+    const ledger = new VoucherLedger(booking.businessId);
     for (const s of stale) ledger.add(s.voucherCode, -1);
     await ledger.load(db, tx);
 

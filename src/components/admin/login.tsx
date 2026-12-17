@@ -39,8 +39,14 @@ export function LoginForm() {
           <BrandMark />
         </Link>
         <Card className="p-6">
-          <h1 className="text-lg font-semibold">Masuk dashboard</h1>
-          <p className="mt-1 text-sm text-stone-500">Khusus owner, admin cabang dan kasir.</p>
+          <h1 className="text-lg font-semibold">Masuk dashboard mitra</h1>
+          <p className="mt-1 text-sm text-stone-500">
+            Khusus owner, admin cabang dan kasir. Pelanggan?{" "}
+            <Link href="/masuk" className="text-brand underline">
+              Masuk di sini
+            </Link>
+            .
+          </p>
           <form onSubmit={submit} className="mt-5 space-y-4">
             <Field label="Email">
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" name="email" />

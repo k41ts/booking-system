@@ -110,9 +110,11 @@ test("cashier cannot see owner menus", async ({ page }) => {
   }
 });
 
-test("staff sign in from the public header via /login", async ({ page }) => {
+test("partners sign in from the public header via /mitra and /login", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Masuk staf" }).click();
+  await page.getByRole("link", { name: "Untuk pemilik usaha" }).click();
+  await expect(page).toHaveURL(/\/mitra$/);
+  await page.getByRole("link", { name: "Sudah jadi mitra? Masuk" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.locator('input[name="email"]').fill("owner@demo.test");
   await page.locator('input[name="password"]').fill("salah-password");

@@ -3,19 +3,21 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { useBrand, useVertical } from "@/components/brand";
+import { BusinessProvider, useVertical } from "@/components/brand";
+import { verticalOf } from "@/lib/vertical";
 import { Alert, Badge, Button, Card, Field, Input, Modal, PageLoading, Select } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useBranchDay } from "@/lib/client/branch-day";
 import { useNow } from "@/lib/client/hooks";
 import { STATUS_BADGE, STATUS_LABEL } from "@/lib/client/status";
 import { addDays, formatDateId, formatDateTime, formatRupiah, fromMinutes, jakartaNow, jakartaToEpoch, toMinutes } from "@/lib/time";
-import type { BookingStatus, CustomerPolicy, Discount } from "@/lib/types";
+import type { BookingStatus, Business, CustomerPolicy, Discount } from "@/lib/types";
 
 interface PublicBooking {
   id: string;
   code: string;
   status: BookingStatus;
+  business: Business | null;
   branch: { id: string; name: string; address: string; phone: string; slotMinutes: number };
   policy: CustomerPolicy;
   resource: { id: string; name: string };
@@ -49,8 +51,6 @@ const HEADLINE: Partial<Record<BookingStatus, string>> = {
 };
 
 export function BookingStatusView({ id }: { id: string }) {
-  const brand = useBrand();
-  const v = useVertical();
   const now = useNow(1000);
   const [b, setB] = useState<PublicBooking | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +74,8 @@ export function BookingStatusView({ id }: { id: string }) {
 
   const live = ["confirmed", "checked_in", "completed"].includes(b.status);
   const due = b.total - b.paidAmount;
-  const wa = brand.whatsapp ? `https://wa.me/62${brand.whatsapp.replace(/^0/, "")}` : null;
+  const v = verticalOf(b.business?.category);
+  const wa = b.business?.whatsapp ? `https://wa.me/62${b.business.whatsapp.replace(/^0/, "")}` : null;
   const hoursLeft = (jakartaToEpoch(b.date, b.startTime) - now) / 3_600_000;
   const p = b.policy;
   const canCancel = p.allowCustomerChanges && (b.status === "pending_payment" || (b.status === "confirmed" && hoursLeft >= p.cancelHoursBefore));
@@ -82,150 +83,153 @@ export function BookingStatusView({ id }: { id: string }) {
   const refundIfCancel = b.status === "confirmed" ? Math.floor((b.paidAmount * p.refundPercent) / 100) : 0;
 
   return (
-    <div className="fade-in space-y-4">
-      <div>
-        <Badge className={STATUS_BADGE[b.status]}>{STATUS_LABEL[b.status]}</Badge>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight" data-testid="booking-headline">
-          {HEADLINE[b.status]}
-        </h1>
-      </div>
+    <BusinessProvider business={b.business}>
+      <div className="fade-in space-y-4">
+        <div>
+          {b.business && <p className="mb-2 text-sm font-medium text-stone-600">{b.business.name}</p>}
+          <Badge className={STATUS_BADGE[b.status]}>{STATUS_LABEL[b.status]}</Badge>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight" data-testid="booking-headline">
+            {HEADLINE[b.status]}
+          </h1>
+        </div>
 
-      {flash && <Alert tone="success">{flash}</Alert>}
+        {flash && <Alert tone="success">{flash}</Alert>}
 
-      {b.status === "pending_payment" && b.paymentUrl && (
-        <Card className="space-y-3 p-5">
-          <p className="text-sm text-stone-700">
-            Jadwal kamu ditahan sampai pembayaran selesai.
-            {remaining !== null && remaining > 0 && (
-              <>
-                {" "}
-                Sisa waktu{" "}
-                <span className="font-mono font-semibold">
-                  {String(Math.floor(remaining / 60000)).padStart(2, "0")}:{String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0")}
-                </span>
-              </>
-            )}
-          </p>
-          <Link href={b.paymentUrl}>
-            <Button className="w-full">Lanjutkan pembayaran</Button>
-          </Link>
-        </Card>
-      )}
-      {b.status === "payment_conflict" && (
-        <Alert tone="warning">
-          Pembayaran kamu masuk setelah batas waktu dan jadwalnya sudah dibooking orang lain. Admin akan mengembalikan
-          dana atau memindahkan jadwal kamu.
-        </Alert>
-      )}
-      {b.status === "expired" && <Alert tone="info">Jadwal yang tadi kamu pilih sudah dilepas. Silakan booking ulang.</Alert>}
-      {b.status === "cancelled" && b.cancelReason && <Alert tone="info">Alasan: {b.cancelReason}</Alert>}
-
-      <Card className="overflow-hidden">
-        {live && (
-          <div className="flex flex-col items-center border-b border-dashed border-stone-300 bg-brand-soft p-6">
-            <QRCodeSVG value={b.code} size={140} bgColor="transparent" />
-            <p className="mt-3 font-mono text-xl font-semibold tracking-widest" data-testid="booking-code">
-              {b.code}
+        {b.status === "pending_payment" && b.paymentUrl && (
+          <Card className="space-y-3 p-5">
+            <p className="text-sm text-stone-700">
+              Jadwal kamu ditahan sampai pembayaran selesai.
+              {remaining !== null && remaining > 0 && (
+                <>
+                  {" "}
+                  Sisa waktu{" "}
+                  <span className="font-mono font-semibold">
+                    {String(Math.floor(remaining / 60000)).padStart(2, "0")}:{String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0")}
+                  </span>
+                </>
+              )}
             </p>
-            <p className="mt-1 text-xs text-stone-600">Tunjukkan ke kasir saat datang</p>
-          </div>
+            <Link href={b.paymentUrl}>
+              <Button className="w-full">Lanjutkan pembayaran</Button>
+            </Link>
+          </Card>
         )}
-        <dl className="divide-y divide-stone-100 text-sm">
-          {!live && <Item k="Kode booking" v={<span className="font-mono font-semibold">{b.code}</span>} />}
-          <Item k="Cabang" v={b.branch.name} />
-          {b.service && <Item k={v.serviceLabel} v={b.service.name} />}
-          <Item k={v.resource} v={b.resource.name} />
-          <Item k="Tanggal" v={formatDateId(b.date)} />
-          <Item k="Jam" v={`${b.startTime}–${b.endTime}`} />
-          <Item k="Pemesan" v={`${b.customer.name} · ${b.customer.phone}`} />
-          {b.discounts.length > 0 && <Item k="Subtotal" v={formatRupiah(b.subtotal)} />}
-          {b.discounts.map((d) => (
-            <Item key={d.label} k={d.label} v={<span className="text-emerald-700">−{formatRupiah(d.amount)}</span>} />
-          ))}
-          <Item k="Total" v={formatRupiah(b.total)} />
-          <Item k="Sudah dibayar" v={formatRupiah(b.paidAmount)} />
-          {b.refundedAmount > 0 && <Item k="Dikembalikan" v={formatRupiah(b.refundedAmount)} />}
-          {live && due > 0 && <Item k="Bayar di lokasi" v={<strong>{formatRupiah(due)}</strong>} />}
-        </dl>
-      </Card>
+        {b.status === "payment_conflict" && (
+          <Alert tone="warning">
+            Pembayaran kamu masuk setelah batas waktu dan jadwalnya sudah dibooking orang lain. Admin akan mengembalikan
+            dana atau memindahkan jadwal kamu.
+          </Alert>
+        )}
+        {b.status === "expired" && <Alert tone="info">Jadwal yang tadi kamu pilih sudah dilepas. Silakan booking ulang.</Alert>}
+        {b.status === "cancelled" && b.cancelReason && <Alert tone="info">Alasan: {b.cancelReason}</Alert>}
 
-      {b.payments.length > 0 && (
-        <Card className="p-4">
-          <h2 className="mb-2 text-sm font-medium text-stone-700">Riwayat pembayaran</h2>
-          <ul className="space-y-1 text-sm">
-            {b.payments.map((pm, i) => (
-              <li key={i} className="flex justify-between gap-3">
-                <span className="text-stone-600">
-                  {pm.type === "refund" ? "REFUND" : pm.type.toUpperCase()} · {pm.method} · {formatDateTime(pm.paidAt)}
-                </span>
-                <span className={pm.type === "refund" ? "text-red-700" : ""}>
-                  {pm.type === "refund" ? "−" : ""}
-                  {formatRupiah(pm.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {(b.status === "confirmed" || b.status === "pending_payment") && p.allowCustomerChanges && (
-        <Card className="space-y-3 p-4 text-sm">
-          <h2 className="font-medium text-stone-700">Ubah booking</h2>
-          <p className="text-stone-600">
-            Batal gratis paling lambat {p.cancelHoursBefore} jam sebelum jadwal ({p.refundPercent}% dana kembali). Ganti jadwal
-            paling lambat {p.rescheduleHoursBefore} jam sebelumnya, maksimal {p.maxReschedules}x.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" disabled={!canMove} onClick={() => setPanel("reschedule")}>
-              Ganti jadwal
-            </Button>
-            <Button variant="danger" size="sm" disabled={!canCancel} onClick={() => setPanel("cancel")}>
-              Batalkan
-            </Button>
-          </div>
-          {!canCancel && !canMove && b.status === "confirmed" && (
-            <p className="text-xs text-stone-500">Sudah lewat batas waktu perubahan online. Hubungi admin untuk bantuan.</p>
+        <Card className="overflow-hidden">
+          {live && (
+            <div className="flex flex-col items-center border-b border-dashed border-stone-300 bg-brand-soft p-6">
+              <QRCodeSVG value={b.code} size={140} bgColor="transparent" />
+              <p className="mt-3 font-mono text-xl font-semibold tracking-widest" data-testid="booking-code">
+                {b.code}
+              </p>
+              <p className="mt-1 text-xs text-stone-600">Tunjukkan ke kasir saat datang</p>
+            </div>
           )}
+          <dl className="divide-y divide-stone-100 text-sm">
+            {!live && <Item k="Kode booking" v={<span className="font-mono font-semibold">{b.code}</span>} />}
+            <Item k="Cabang" v={b.branch.name} />
+            {b.service && <Item k={v.serviceLabel} v={b.service.name} />}
+            <Item k={v.resource} v={b.resource.name} />
+            <Item k="Tanggal" v={formatDateId(b.date)} />
+            <Item k="Jam" v={`${b.startTime}–${b.endTime}`} />
+            <Item k="Pemesan" v={`${b.customer.name} · ${b.customer.phone}`} />
+            {b.discounts.length > 0 && <Item k="Subtotal" v={formatRupiah(b.subtotal)} />}
+            {b.discounts.map((d) => (
+              <Item key={d.label} k={d.label} v={<span className="text-emerald-700">−{formatRupiah(d.amount)}</span>} />
+            ))}
+            <Item k="Total" v={formatRupiah(b.total)} />
+            <Item k="Sudah dibayar" v={formatRupiah(b.paidAmount)} />
+            {b.refundedAmount > 0 && <Item k="Dikembalikan" v={formatRupiah(b.refundedAmount)} />}
+            {live && due > 0 && <Item k="Bayar di lokasi" v={<strong>{formatRupiah(due)}</strong>} />}
+          </dl>
         </Card>
-      )}
 
-      <div className="flex flex-wrap gap-2">
-        {(b.status === "expired" || b.status === "cancelled") && (
-          <Link href={`/book/${b.branch.id}`}>
-            <Button>Booking ulang</Button>
-          </Link>
+        {b.payments.length > 0 && (
+          <Card className="p-4">
+            <h2 className="mb-2 text-sm font-medium text-stone-700">Riwayat pembayaran</h2>
+            <ul className="space-y-1 text-sm">
+              {b.payments.map((pm, i) => (
+                <li key={i} className="flex justify-between gap-3">
+                  <span className="text-stone-600">
+                    {pm.type === "refund" ? "REFUND" : pm.type.toUpperCase()} · {pm.method} · {formatDateTime(pm.paidAt)}
+                  </span>
+                  <span className={pm.type === "refund" ? "text-red-700" : ""}>
+                    {pm.type === "refund" ? "−" : ""}
+                    {formatRupiah(pm.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
-        {wa && (
-          <a href={wa} target="_blank" rel="noreferrer">
-            <Button variant="secondary">Hubungi admin</Button>
-          </a>
-        )}
-      </div>
 
-      <Modal open={panel === "cancel"} onClose={() => setPanel(null)} title="Batalkan booking">
-        <CancelForm
-          booking={b}
-          refund={refundIfCancel}
-          onDone={(refund) => {
-            setPanel(null);
-            setFlash(refund > 0 ? `Booking dibatalkan. ${formatRupiah(refund)} dikembalikan ke metode pembayaran asal (simulasi).` : "Booking dibatalkan.");
-            load();
-          }}
-        />
-      </Modal>
-      <Modal open={panel === "reschedule"} onClose={() => setPanel(null)} title="Ganti jadwal" wide>
-        {panel === "reschedule" && (
-          <RescheduleForm
+        {(b.status === "confirmed" || b.status === "pending_payment") && p.allowCustomerChanges && (
+          <Card className="space-y-3 p-4 text-sm">
+            <h2 className="font-medium text-stone-700">Ubah booking</h2>
+            <p className="text-stone-600">
+              Batal gratis paling lambat {p.cancelHoursBefore} jam sebelum jadwal ({p.refundPercent}% dana kembali). Ganti jadwal
+              paling lambat {p.rescheduleHoursBefore} jam sebelumnya, maksimal {p.maxReschedules}x.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" disabled={!canMove} onClick={() => setPanel("reschedule")}>
+                Ganti jadwal
+              </Button>
+              <Button variant="danger" size="sm" disabled={!canCancel} onClick={() => setPanel("cancel")}>
+                Batalkan
+              </Button>
+            </div>
+            {!canCancel && !canMove && b.status === "confirmed" && (
+              <p className="text-xs text-stone-500">Sudah lewat batas waktu perubahan online. Hubungi admin untuk bantuan.</p>
+            )}
+          </Card>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {(b.status === "expired" || b.status === "cancelled") && (
+            <Link href={`/book/${b.branch.id}`}>
+              <Button>Booking ulang</Button>
+            </Link>
+          )}
+          {wa && (
+            <a href={wa} target="_blank" rel="noreferrer">
+              <Button variant="secondary">Hubungi admin</Button>
+            </a>
+          )}
+        </div>
+
+        <Modal open={panel === "cancel"} onClose={() => setPanel(null)} title="Batalkan booking">
+          <CancelForm
             booking={b}
-            onDone={() => {
+            refund={refundIfCancel}
+            onDone={(refund) => {
               setPanel(null);
-              setFlash("Jadwal berhasil diganti.");
+              setFlash(refund > 0 ? `Booking dibatalkan. ${formatRupiah(refund)} dikembalikan ke metode pembayaran asal (simulasi).` : "Booking dibatalkan.");
               load();
             }}
           />
-        )}
-      </Modal>
-    </div>
+        </Modal>
+        <Modal open={panel === "reschedule"} onClose={() => setPanel(null)} title="Ganti jadwal" wide>
+          {panel === "reschedule" && (
+            <RescheduleForm
+              booking={b}
+              onDone={() => {
+                setPanel(null);
+                setFlash("Jadwal berhasil diganti.");
+                load();
+              }}
+            />
+          )}
+        </Modal>
+      </div>
+    </BusinessProvider>
   );
 }
 

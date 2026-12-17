@@ -16,11 +16,11 @@ export default function AuditPage() {
   const logs = useLiveQuery<AuditLog & { id: string }>(
     () =>
       ownerAll
-        ? query(collection(db, "auditLogs"), orderBy("at", "desc"), limit(200))
+        ? query(collection(db, "auditLogs"), where("businessId", "==", s.businessId), orderBy("at", "desc"), limit(200))
         : s.branchId
           ? query(collection(db, "auditLogs"), where("branchId", "==", s.branchId), orderBy("at", "desc"), limit(200))
           : null,
-    `audit:${ownerAll}:${s.branchId}`,
+    `audit:${ownerAll}:${s.businessId}:${s.branchId}`,
   );
 
   if (!s.can("manage")) return <Alert>Halaman ini khusus owner dan admin cabang.</Alert>;

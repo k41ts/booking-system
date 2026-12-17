@@ -2,10 +2,11 @@ import type { Vertical } from "./types";
 
 /**
  * Wording per kind of business. The engine is the same for all of them: a
- * resource (lapangan, studio, kapster) is booked in slots, optionally through
- * a service that fixes the duration and price.
+ * resource (lapangan, meja, room, kapster) is booked in slots, optionally
+ * through a service that fixes the duration and price.
  */
 export interface VerticalConfig {
+  /** Category name on the marketplace. */
   label: string;
   resource: string; // "Lapangan"
   resourceLower: string; // "lapangan"
@@ -16,15 +17,47 @@ export interface VerticalConfig {
   customerHint: string;
 }
 
+const court = (label: string, typeLabel = "Jenis lantai"): VerticalConfig => ({
+  label,
+  resource: "Lapangan",
+  resourceLower: "lapangan",
+  resourceTypeLabel: typeLabel,
+  serviceLabel: "Paket",
+  unit: "jam",
+  customerHint: "Nama kamu atau nama tim",
+});
+
 export const VERTICALS: Record<Vertical, VerticalConfig> = {
-  futsal: {
-    label: "Lapangan olahraga",
-    resource: "Lapangan",
-    resourceLower: "lapangan",
-    resourceTypeLabel: "Jenis lantai",
+  futsal: court("Futsal & mini soccer"),
+  padel: court("Padel", "Jenis court"),
+  badminton: court("Badminton"),
+  tenis: court("Tenis", "Permukaan"),
+  billiard: {
+    label: "Biliar",
+    resource: "Meja",
+    resourceLower: "meja",
+    resourceTypeLabel: "Ukuran meja",
     serviceLabel: "Paket",
     unit: "jam",
-    customerHint: "Nama kamu atau nama tim",
+    customerHint: "Nama kamu",
+  },
+  ps: {
+    label: "Rental PS",
+    resource: "Unit",
+    resourceLower: "unit",
+    resourceTypeLabel: "Konsol & layar",
+    serviceLabel: "Paket",
+    unit: "jam",
+    customerHint: "Nama kamu",
+  },
+  karaoke: {
+    label: "Karaoke",
+    resource: "Room",
+    resourceLower: "room",
+    resourceTypeLabel: "Kapasitas",
+    serviceLabel: "Paket",
+    unit: "jam",
+    customerHint: "Nama pemesan",
   },
   studio: {
     label: "Studio foto",
@@ -54,6 +87,20 @@ export const VERTICALS: Record<Vertical, VerticalConfig> = {
     customerHint: "Nama kamu",
   },
 };
+
+/** Marketplace order of the categories. */
+export const CATEGORY_ORDER: Vertical[] = [
+  "futsal",
+  "padel",
+  "badminton",
+  "tenis",
+  "billiard",
+  "ps",
+  "karaoke",
+  "studio",
+  "barbershop",
+  "salon",
+];
 
 export function verticalOf(v: Vertical | undefined | null): VerticalConfig {
   return VERTICALS[v ?? "futsal"] ?? VERTICALS.futsal;

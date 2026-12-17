@@ -2,7 +2,7 @@ import { adminDb } from "../firebase/admin";
 import { col } from "../booking/engine";
 import { formatDateId, formatRupiah } from "../time";
 import { DEFAULT_BRAND_NAME } from "../brand-defaults";
-import type { Booking, Brand, Notification } from "../types";
+import type { Booking, Notification } from "../types";
 
 // WhatsApp notifications, simulated: each message is written to the
 // `notifications` collection (shown in the dashboard as an outbox) instead of
@@ -17,9 +17,10 @@ export type NotifyEvent =
   | "booking_reminder"
   | "payment_conflict";
 
-async function brand(): Promise<Pick<Brand, "businessName">> {
-  const snap = await adminDb().collection(col.settings).doc("brand").get();
-  return { businessName: (snap.get("businessName") as string) ?? DEFAULT_BRAND_NAME };
+/** Messages go out under the business's own name. */
+async function businessName(b: Booking): Promise<string> {
+  const snap = await adminDb().collection(col.businesses).doc(b.businessId).get();
+  return (snap.get("name") as string) ?? DEFAULT_BRAND_NAME;
 }
 
 async function labels(b: Booking) {
@@ -67,15 +68,16 @@ async function deliver(n: Omit<Notification, "id">) {
 /** Best effort: a notification failing must never fail the booking action. */
 export async function notify(event: NotifyEvent, b: Booking, extra?: string) {
   try {
-    const [{ businessName }, l] = await Promise.all([brand(), labels(b)]);
+    const [business, l] = await Promise.all([businessName(b), labels(b)]);
     await deliver({
       at: Date.now(),
       channel: "whatsapp",
       to: b.customer.phone,
       toName: b.customer.name,
       template: event,
-      body: render(event, b, { business: businessName, ...l, extra }),
+      body: render(event, b, { business, ...l, extra }),
       bookingId: b.id,
+      businessId: b.businessId,
       branchId: b.branchId,
       status: "simulated",
     });

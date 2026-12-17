@@ -6,9 +6,11 @@ import {
   createBooking,
   createRecurringBookings,
   customerCancel,
+  memberDocId,
   quoteBooking,
   refundBooking,
   rescheduleBooking,
+  voucherDocId,
   type CreateBookingInput,
 } from "@/lib/booking/engine";
 import { addDays, jakartaNow } from "@/lib/time";
@@ -26,10 +28,11 @@ const online = (startTimes: string[], extra: Partial<CreateBookingInput> = {}): 
   ...extra,
 });
 const bookingOf = async (id: string) => (await db.collection(col.bookings).doc(id).get()).data() as Booking;
-const usedCount = async (code: string) => (await db.collection(col.vouchers).doc(code).get()).get("usedCount") as number;
+const usedCount = async (code: string) => (await db.collection(col.vouchers).doc(voucherDocId("biz1", code)).get()).get("usedCount") as number;
 
 async function addVoucher(v: Partial<Voucher> & { code: string }) {
   const doc: Omit<Voucher, "id"> = {
+    businessId: "biz1",
     description: "",
     type: "percent",
     value: 10,
@@ -43,7 +46,7 @@ async function addVoucher(v: Partial<Voucher> & { code: string }) {
     active: true,
     ...v,
   };
-  await db.collection(col.vouchers).doc(v.code).set(doc);
+  await db.collection(col.vouchers).doc(voucherDocId("biz1", v.code)).set(doc);
 }
 
 beforeEach(async () => {
@@ -53,8 +56,8 @@ beforeEach(async () => {
 
 describe("member + voucher", () => {
   it("member discount is applied automatically from the phone number", async () => {
-    const m: Omit<Member, "id"> = { name: "M", phone: customer.phone, tier: "Gold", discountPercent: 10, branchIds: null, validUntil: null, active: true, createdAt: 0 };
-    await db.collection(col.members).doc(customer.phone).set(m);
+    const m: Omit<Member, "id"> = { businessId: "biz1", name: "M", phone: customer.phone, tier: "Gold", discountPercent: 10, branchIds: null, validUntil: null, active: true, createdAt: 0 };
+    await db.collection(col.members).doc(memberDocId("biz1", customer.phone)).set(m);
     const { booking, payment } = await createBooking(db, online(["19:00"], { customer: { ...customer, phone: "+62 812-3456-7890" } }));
     expect(booking.subtotal).toBe(200000);
     expect(booking.total).toBe(180000);

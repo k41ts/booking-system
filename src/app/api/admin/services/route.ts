@@ -4,6 +4,7 @@ import { zService } from "@/lib/schemas";
 import { HttpError, json, readJson, route } from "@/lib/server/http";
 import { assertBranch, requireStaff } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
+import { refreshPriceFrom } from "@/lib/server/catalog";
 
 export const PUT = route(async (req: Request) => {
   const staff = await requireStaff(req, ["owner", "branch_admin"]);
@@ -17,11 +18,13 @@ export const PUT = route(async (req: Request) => {
     throw new HttpError(400, `Durasi harus kelipatan ${slot} menit (durasi slot cabang ini)`, "INVALID");
   }
   const ref = id ? db.collection(col.services).doc(id) : db.collection(col.services).doc();
-  if (id) {
-    const existing = await ref.get();
-    if (existing.exists) assertBranch(staff, existing.get("branchId"));
+  const existing = id ? await ref.get() : null;
+  if (existing?.exists) assertBranch(staff, existing.get("branchId"));
+  else if (staff.role !== "platform") {
+    throw new HttpError(403, "Layanan baru ditambahkan oleh tim platform. Hubungi kami.", "FORBIDDEN");
   }
   await ref.set(data);
+  await refreshPriceFrom(data.branchId);
   await audit(staff, "service.upsert", `services/${ref.id}`, { branchId: data.branchId, details: data });
   return json({ id: ref.id, ...data });
 });

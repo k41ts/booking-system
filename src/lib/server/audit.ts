@@ -8,7 +8,7 @@ export async function audit(
   actor: Staff | "system" | "customer",
   action: string,
   target: string,
-  extra: { branchId?: string | null; details?: Record<string, unknown> } = {},
+  extra: { businessId?: string | null; branchId?: string | null; details?: Record<string, unknown> } = {},
 ) {
   const entry: AuditLog = {
     at: Date.now(),
@@ -16,6 +16,7 @@ export async function audit(
     actorEmail: typeof actor === "string" ? undefined : actor.email,
     action,
     target,
+    businessId: extra.businessId ?? (typeof actor === "string" ? null : actor.businessId || null),
     branchId: extra.branchId ?? null,
     details: extra.details,
   };

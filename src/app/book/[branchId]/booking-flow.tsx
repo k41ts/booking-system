@@ -4,22 +4,49 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { collection, doc, query, where } from "firebase/firestore";
-import { useVertical } from "@/components/brand";
+import { BusinessProvider, useBusiness, useVertical } from "@/components/brand";
+import { useAuthState } from "@/components/admin/session";
+import { Photo } from "@/components/photo";
 import { Alert, Button, Card, Field, Input, PageLoading, Spinner, cx } from "@/components/ui";
 import { clientDb } from "@/lib/firebase/client";
 import { api, ApiError } from "@/lib/client/api";
 import { useLiveDoc, useLiveQuery, useNow } from "@/lib/client/hooks";
 import { buildAvailability, type SlotView } from "@/lib/booking/availability";
 import { addDays, dayOfWeek, formatDateId, formatRupiah, fromMinutes, jakartaNow, toMinutes } from "@/lib/time";
-import type { Blockout, Branch, Discount, PricingRule, Resource, Service, SlotLock } from "@/lib/types";
+import type { Blockout, Branch, Business, CustomerProfile, Discount, PricingRule, Resource, Service, SlotLock } from "@/lib/types";
 import { IconArrowLeft } from "@/components/icons";
 
 const DAYS_AHEAD = 14;
 const SHORT_DAY = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
+/** Loads the branch's business first: its colour and wording apply to the whole page. */
 export function BookingFlow({ branchId }: { branchId: string }) {
   const db = clientDb();
+  const branch = useLiveDoc<Branch>(() => doc(db, "branches", branchId), `branch:${branchId}`);
+  const businessId = branch.data?.businessId;
+  const business = useLiveDoc<Business>(() => (businessId ? doc(db, "businesses", businessId) : null), `biz:${businessId}`);
+  if (branch.loading || (businessId && business.loading)) return <PageLoading />;
+  if (!branch.data || !branch.data.active || !business.data?.active) {
+    return (
+      <Card className="p-6">
+        <p className="text-stone-700">Tempat ini tidak ditemukan atau sedang tidak menerima booking.</p>
+        <Link href="/" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
+          <IconArrowLeft /> Cari tempat lain
+        </Link>
+      </Card>
+    );
+  }
+  return (
+    <BusinessProvider business={business.data}>
+      <BranchBooking branchId={branchId} />
+    </BusinessProvider>
+  );
+}
+
+function BranchBooking({ branchId }: { branchId: string }) {
+  const db = clientDb();
   const v = useVertical();
+  const business = useBusiness()!;
   const now = useNow(30_000);
   const today = jakartaNow(now).date;
 
@@ -85,17 +112,7 @@ export function BookingFlow({ branchId }: { branchId: string }) {
     return out;
   }, [branch.data, resources, date, locks, blockQ.data, rulesQ.data, now, service]);
 
-  if (branch.loading || resourcesQ.loading || servicesQ.loading) return <PageLoading />;
-  if (!branch.data || !branch.data.active) {
-    return (
-      <Card className="p-6">
-        <p className="text-stone-700">Cabang ini tidak ditemukan atau sedang tidak menerima booking.</p>
-        <Link href="/" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
-          <IconArrowLeft /> Kembali ke daftar cabang
-        </Link>
-      </Card>
-    );
-  }
+  if (branch.loading || resourcesQ.loading || servicesQ.loading || !branch.data) return <PageLoading />;
   const b = branch.data;
   const step = b.slotMinutes;
   const need = service ? service.durationMinutes / step : 0; // slots per booking with a service
@@ -136,10 +153,25 @@ export function BookingFlow({ branchId }: { branchId: string }) {
   return (
     <div className="fade-in">
       <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-stone-600 hover:text-stone-900">
-        <IconArrowLeft /> Semua cabang
+        <IconArrowLeft /> Semua tempat
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{b.name}</h1>
-      <p className="text-sm text-stone-600">{b.address}</p>
+      <header className="mt-3 grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-end">
+        <div className="order-2 md:order-1">
+          <p className="text-sm font-medium text-brand">{v.label}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance">{business.name}</h1>
+          <p className="mt-1 text-stone-700">
+            {[...new Set([b.name, b.area, b.city].filter(Boolean))].join(" · ")}
+          </p>
+          {b.address && <p className="mt-0.5 text-sm text-stone-500">{b.address}</p>}
+          {business.description && <p className="mt-3 max-w-prose text-sm text-pretty text-stone-600">{business.description}</p>}
+        </div>
+        <Photo
+          src={b.imageUrl || business.coverUrl}
+          width={560}
+          priority
+          className="order-1 aspect-[16/9] w-full rounded-2xl md:order-2"
+        />
+      </header>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-6">
@@ -159,16 +191,19 @@ export function BookingFlow({ branchId }: { branchId: string }) {
                       aria-pressed={active}
                       data-service={s.id}
                       className={cx(
-                        "rounded-xl border p-3 text-left transition",
+                        "flex gap-3 rounded-xl border p-2.5 text-left transition",
                         active ? "border-brand bg-brand-soft" : "border-stone-200 bg-white hover:border-stone-400",
                       )}
                     >
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="font-medium text-stone-900">{s.name}</span>
-                        <span className="shrink-0 text-sm font-semibold">{s.price !== null ? formatRupiah(s.price) : "harga per jam"}</span>
-                      </span>
-                      <span className="mt-0.5 block text-xs text-stone-500">
-                        {s.durationMinutes} menit{s.description ? ` · ${s.description}` : ""}
+                      {s.imageUrl && <Photo src={s.imageUrl} width={64} className="size-16 shrink-0 rounded-lg" />}
+                      <span className="min-w-0 flex-1 py-0.5">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="font-medium text-stone-900">{s.name}</span>
+                          <span className="shrink-0 text-sm font-semibold">{s.price !== null ? formatRupiah(s.price) : "harga per jam"}</span>
+                        </span>
+                        <span className="mt-0.5 block text-xs text-stone-500">
+                          {s.durationMinutes} menit{s.description ? ` · ${s.description}` : ""}
+                        </span>
                       </span>
                     </button>
                   );
@@ -219,9 +254,10 @@ export function BookingFlow({ branchId }: { branchId: string }) {
                 {resources.length === 0 ? (
                   <Card className="p-4 text-sm text-stone-600">Tidak ada {v.resourceLower} untuk pilihan ini.</Card>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                     {resources.map((r) => {
                       const active = r.id === activeResource?.id;
+                      const n = free(r.id);
                       return (
                         <button
                           key={r.id}
@@ -230,15 +266,17 @@ export function BookingFlow({ branchId }: { branchId: string }) {
                             reset();
                           }}
                           aria-pressed={active}
+                          data-resource={r.id}
                           className={cx(
-                            "rounded-xl border px-3 py-2 text-left text-sm transition",
-                            active ? "border-brand bg-brand-soft" : "border-stone-200 bg-white hover:border-stone-400",
+                            "w-40 shrink-0 snap-start overflow-hidden rounded-xl border text-left text-sm transition sm:w-44",
+                            active ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-stone-200 bg-white hover:border-stone-400",
                           )}
                         >
-                          <span className="block font-medium text-stone-900">{r.name}</span>
-                          <span className="block text-xs text-stone-500">
+                          <Photo src={r.imageUrl} width={176} className="aspect-[3/2] w-full" />
+                          <span className="block px-3 pt-2 font-medium text-stone-900">{r.name}</span>
+                          <span className="block truncate px-3 pb-2.5 text-xs text-stone-500">
                             {r.type ? `${r.type} · ` : ""}
-                            {free(r.id)} slot kosong
+                            <span className={n ? "" : "text-red-700"}>{n ? `${n} slot kosong` : "penuh"}</span>
                           </span>
                         </button>
                       );
@@ -422,9 +460,17 @@ function Checkout(props: {
   const { branch, resource, service, date, startTimes } = props;
   const v = useVertical();
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const auth = useAuthState();
+  const uid = auth.status === "customer" ? auth.user.uid : null;
+  const profile = useLiveDoc<CustomerProfile>(() => (uid ? doc(clientDb(), "customers", uid) : null), `me:${uid}`);
+  const [typed, setTyped] = useState<{ name?: string; phone?: string; email?: string }>({});
+  // Typed values win; otherwise the signed-in customer's profile fills the form.
+  const name = typed.name ?? profile.data?.name ?? "";
+  const phone = typed.phone ?? profile.data?.phone ?? "";
+  const email = typed.email ?? profile.data?.email ?? "";
+  const setName = (name: string) => setTyped((t) => ({ ...t, name }));
+  const setPhone = (phone: string) => setTyped((t) => ({ ...t, phone }));
+  const setEmail = (email: string) => setTyped((t) => ({ ...t, email }));
   const [voucherInput, setVoucherInput] = useState("");
   const [voucher, setVoucher] = useState("");
   const [plan, setPlan] = useState<"dp" | "full">("dp");
@@ -512,6 +558,14 @@ function Checkout(props: {
           </dl>
 
           <div className="space-y-3 border-t border-stone-100 pt-4">
+            {auth.status === "signed_out" && (
+              <p className="rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
+                <Link href={`/masuk?next=${encodeURIComponent(`/book/${branch.id}`)}`} className="font-medium text-brand underline">
+                  Masuk
+                </Link>{" "}
+                supaya data terisi otomatis dan booking tersimpan di akun kamu.
+              </p>
+            )}
             <Field label="Nama pemesan">
               <Input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} autoComplete="name" name="name" placeholder={v.customerHint} />
             </Field>
