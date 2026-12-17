@@ -13,7 +13,8 @@
     "test": "vitest run tests/unit",
     "test:emu": "firebase emulators:exec --project demo-booking --only firestore,auth \"vitest run tests/integration tests/rules\"",
     "test:e2e": "firebase emulators:exec --project demo-booking --only firestore,auth \"playwright test\"",
-    "test:all": "npm run test && npm run test:emu && npm run test:e2e"
+    "test:all": "npm run test && npm run test:emu && npm run test:e2e",
+    "seed:production": "tsx --env-file=.env.production.local scripts/seed.ts --production"
   },
   "dependencies": {
     "date-fns": "^4.4.0",

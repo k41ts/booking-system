@@ -33,8 +33,20 @@ import {
 const projectId = process.env.FIREBASE_PROJECT_ID || "demo-booking";
 const fsHost = process.env.FIRESTORE_EMULATOR_HOST;
 const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-if (!fsHost || !authHost) {
-  console.error("Seed hanya boleh jalan ke emulator. Set FIRESTORE_EMULATOR_HOST dan FIREBASE_AUTH_EMULATOR_HOST.");
+// --production seeds a real (empty) Firebase project for an online demo. It
+// never wipes anything and refuses to run on a project that already has data.
+const production = process.argv.includes("--production");
+if (production) {
+  if (fsHost || authHost) {
+    console.error("--production: hapus FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST dari env dulu.");
+    process.exit(1);
+  }
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    console.error("--production butuh FIREBASE_SERVICE_ACCOUNT (JSON service account).");
+    process.exit(1);
+  }
+} else if (!fsHost || !authHost) {
+  console.error("Seed hanya boleh jalan ke emulator. Set FIRESTORE_EMULATOR_HOST dan FIREBASE_AUTH_EMULATOR_HOST, atau pakai --production untuk project kosong.");
   process.exit(1);
 }
 
@@ -226,8 +238,16 @@ async function wipe() {
 
 async function main() {
   const seed = SEEDS[vertical as keyof typeof SEEDS]();
-  await wipe();
   const db = adminDb();
+  if (production) {
+    const existing = await db.collection(col.branches).limit(1).get();
+    if (!existing.empty) {
+      console.error("Project ini sudah berisi data. Seed --production hanya untuk project kosong; tidak ada yang diubah.");
+      process.exit(1);
+    }
+  } else {
+    await wipe();
+  }
   const today = jakartaNow().date;
 
   // --- catalogue ---
