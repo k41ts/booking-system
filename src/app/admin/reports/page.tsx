@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { useMemo, useState } from "react";
+import { collection, query, where } from "firebase/firestore";
 import { useSession } from "@/components/admin/session";
 import { useVertical } from "@/components/brand";
 import { Alert, Card, Field, Input, PageLoading, Select, cx } from "@/components/ui";
 import { clientDb } from "@/lib/firebase/client";
+import { useResources } from "@/lib/client/resources";
 import { useLiveQuery, useNow } from "@/lib/client/hooks";
 import { effectiveStatus } from "@/lib/booking/status";
 import { slotStartsForDate } from "@/lib/booking/availability";
@@ -104,28 +105,6 @@ export default function ReportsPage() {
   );
 }
 
-function useResources(branchIds: string[]) {
-  const key = branchIds.join(",");
-  const [state, setState] = useState<{ key: string; data: Resource[] }>({ key: "", data: [] });
-  useEffect(() => {
-    let cancelled = false;
-    const db = clientDb();
-    Promise.all(
-      key
-        .split(",")
-        .filter(Boolean)
-        .map((id) =>
-          getDocs(collection(db, "branches", id, "resources")).then((s) =>
-            s.docs.map((d) => ({ id: d.id, ...d.data(), branchId: id }) as Resource),
-          ),
-        ),
-    ).then((lists) => !cancelled && setState({ key, data: lists.flat() }));
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
-  return { data: state.key === key ? state.data : [], loading: state.key !== key };
-}
 
 function datesBetween(from: string, to: string) {
   const out: string[] = [];

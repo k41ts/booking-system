@@ -9,8 +9,8 @@
  * bookings and ~45 days of history so the reports have something to show.
  */
 import { adminAuth, adminDb } from "../src/lib/firebase/admin";
-import { col, createBooking, generateBookingCode } from "../src/lib/booking/engine";
-import { slotStartsForDate } from "../src/lib/booking/availability";
+import { col, generateBookingCode } from "../src/lib/booking/engine";
+import { slotLockId, slotStartsForDate } from "../src/lib/booking/availability";
 import { applyDiscounts, priceForSlot } from "../src/lib/booking/pricing";
 import { addDays, fromMinutes, jakartaNow, jakartaToEpoch, toMinutes } from "../src/lib/time";
 import { notify } from "../src/lib/server/notify";
@@ -19,6 +19,8 @@ import {
   type Blockout,
   type Booking,
   type Branch,
+  type Payment,
+  type SlotLock,
   type Brand,
   type DayOfWeek,
   type Member,
@@ -72,7 +74,8 @@ type Seed = {
   adminBranch: string;
   cashierBranch: string;
   /** upcoming sample bookings */
-  upcoming: { branchId: string; resourceId: string; serviceIdx?: number; dayOffset: number; start: string; slots?: number; name: string; phone: string; cash: number }[];
+  /** named bookings; with weekly: a recurring series from 4 weeks ago to 6 weeks ahead */
+  upcoming: { branchId: string; resourceId: string; serviceIdx?: number; dayOffset: number; start: string; slots?: number; name: string; phone: string; cash: number; weekly?: boolean }[];
   /** relative demand per hour of day, used for history */
   demand: (hour: number, weekend: boolean) => number;
 };
@@ -95,6 +98,7 @@ const SEEDS: Record<"futsal" | "studio" | "barbershop", () => Seed> = {
     branches: [
       { id: "kemang", name: "Arena Kita Kemang", address: "Jl. Kemang Raya No. 12, Jakarta Selatan", phone: "021-7190001", slotMinutes: 60, hours: hours("07:00", "24:00", "06:00"), dp: { type: "percent", value: 50 }, active: true, policy },
       { id: "bsd", name: "Arena Kita BSD", address: "Jl. BSD Grand Boulevard, Tangerang Selatan", phone: "021-5380002", slotMinutes: 60, hours: hours("08:00", "23:00"), dp: { type: "fixed", value: 100000 }, active: true, policy: { ...policy, refundPercent: 50 } },
+      { id: "bekasi", name: "Arena Kita Bekasi", address: "Jl. Ahmad Yani No. 8, Bekasi Selatan", phone: "021-8860003", slotMinutes: 60, hours: hours("08:00", "24:00", "07:00"), dp: { type: "percent", value: 30 }, active: true, policy },
     ],
     resources: [
       { id: "lap-1", branchId: "kemang", name: "Lapangan 1 (Vinyl)", type: "Vinyl", active: true, sortOrder: 1 },
@@ -103,6 +107,10 @@ const SEEDS: Record<"futsal" | "studio" | "barbershop", () => Seed> = {
       { id: "lap-a", branchId: "bsd", name: "Lapangan A", type: "Rumput", active: true, sortOrder: 1 },
       { id: "lap-b", branchId: "bsd", name: "Lapangan B", type: "Rumput", active: true, sortOrder: 2 },
       { id: "lap-c", branchId: "bsd", name: "Lapangan C (Interlock)", type: "Interlock", active: true, sortOrder: 3 },
+      { id: "court-1", branchId: "bekasi", name: "Court 1", type: "Sintetis", active: true, sortOrder: 1 },
+      { id: "court-2", branchId: "bekasi", name: "Court 2", type: "Sintetis", active: true, sortOrder: 2 },
+      { id: "court-3", branchId: "bekasi", name: "Court 3 (Vinyl)", type: "Vinyl", active: true, sortOrder: 3 },
+      { id: "court-4", branchId: "bekasi", name: "Court 4 (Mini soccer)", type: "Rumput", active: true, sortOrder: 4 },
     ],
     services: [],
     pricing: [
@@ -110,14 +118,17 @@ const SEEDS: Record<"futsal" | "studio" | "barbershop", () => Seed> = {
       // Vinyl court costs more at peak: same priority, but naming a court makes it win.
       { branchId: "kemang", name: "Vinyl jam sibuk", resourceIds: ["lap-1"], daysOfWeek: WEEKDAYS, startTime: "17:00", endTime: "24:00", pricePerSlot: 300000, priority: 10 },
       ...rulesFor("bsd", 125000, 200000, 225000),
+      ...rulesFor("bekasi", 110000, 180000, 200000),
+      { branchId: "bekasi", name: "Mini soccer", resourceIds: ["court-4"], daysOfWeek: ALL, startTime: "00:00", endTime: "24:00", pricePerSlot: 350000, priority: 30 },
     ],
     adminBranch: "kemang",
     cashierBranch: "bsd",
     upcoming: [
-      { branchId: "kemang", resourceId: "lap-1", dayOffset: 1, start: "19:00", slots: 2, name: "Tim Garuda FC", phone: "081311112222", cash: 300000 },
+      { branchId: "kemang", resourceId: "lap-1", dayOffset: 1, start: "19:00", slots: 2, name: "Tim Garuda FC", phone: "081311112222", cash: 300000, weekly: true },
       { branchId: "kemang", resourceId: "lap-2", dayOffset: 1, start: "18:00", name: "Rizky", phone: "081322223333", cash: 250000 },
-      { branchId: "kemang", resourceId: "lap-2", dayOffset: 2, start: "20:00", slots: 2, name: "Kantor Maju Jaya", phone: "081333334444", cash: 0 },
-      { branchId: "bsd", resourceId: "lap-a", dayOffset: 1, start: "17:00", slots: 2, name: "Komunitas BSD Futsal", phone: "081344445555", cash: 200000 },
+      { branchId: "kemang", resourceId: "lap-2", dayOffset: 2, start: "20:00", slots: 2, name: "Kantor Maju Jaya", phone: "081333334444", cash: 0, weekly: true },
+      { branchId: "bsd", resourceId: "lap-a", dayOffset: 1, start: "17:00", slots: 2, name: "Komunitas BSD Futsal", phone: "081344445555", cash: 200000, weekly: true },
+      { branchId: "bekasi", resourceId: "court-4", dayOffset: 3, start: "19:00", slots: 2, name: "Bekasi United", phone: "081355550000", cash: 0, weekly: true },
     ],
     demand: (h, we) => (we ? (h >= 8 && h < 22 ? 0.55 : 0.15) : h >= 17 && h < 23 ? 0.7 : h >= 7 && h < 10 ? 0.15 : 0.12),
   }),
@@ -158,6 +169,7 @@ const SEEDS: Record<"futsal" | "studio" | "barbershop", () => Seed> = {
       { branchId: "senopati", resourceId: "studio-besar", serviceIdx: 3, dayOffset: 1, start: "10:00", name: "Keluarga Hartono", phone: "081366667777", cash: 225000 },
       { branchId: "senopati", resourceId: "studio-b", serviceIdx: 0, dayOffset: 2, start: "19:30", name: "Dimas", phone: "081377778888", cash: 0 },
       { branchId: "dago", resourceId: "studio-2", serviceIdx: 5, dayOffset: 1, start: "16:00", name: "Kelas XII IPA 2", phone: "081388889999", cash: 200000 },
+      { branchId: "senopati", resourceId: "studio-a", serviceIdx: 0, dayOffset: 2, start: "17:00", name: "Konten Kreator Sasa", phone: "081300001111", cash: 75000, weekly: true },
     ],
     demand: (h, we) => (we ? (h >= 11 && h < 20 ? 0.6 : 0.2) : h >= 16 && h < 21 ? 0.45 : 0.15),
   }),
@@ -198,6 +210,7 @@ const SEEDS: Record<"futsal" | "studio" | "barbershop", () => Seed> = {
       { branchId: "tebet", resourceId: "bima", serviceIdx: 3, dayOffset: 1, start: "15:00", name: "Kevin", phone: "081322334455", cash: 25000 },
       { branchId: "tebet", resourceId: "raka", serviceIdx: 1, dayOffset: 2, start: "19:00", name: "Aldi", phone: "081333445566", cash: 0 },
       { branchId: "depok", resourceId: "yoga", serviceIdx: 4, dayOffset: 1, start: "11:00", name: "Hendra", phone: "081344556677", cash: 50000 },
+      { branchId: "tebet", resourceId: "andi", serviceIdx: 0, dayOffset: 4, start: "18:00", name: "Pak Wira (langganan)", phone: "081300002222", cash: 0, weekly: true },
     ],
     demand: (h, we) => (we ? (h >= 10 && h < 20 ? 0.55 : 0.2) : h >= 17 && h < 21 ? 0.55 : h >= 12 && h < 14 ? 0.35 : 0.15),
   }),
@@ -222,8 +235,14 @@ function rng(seed: number) {
   };
 }
 
-const FIRST = ["Andi", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gilang", "Hana", "Indra", "Joko", "Kiki", "Lina", "Made", "Nina", "Oki", "Putra", "Rina", "Sari", "Tono", "Wulan"];
-const LAST = ["Pratama", "Santoso", "Wijaya", "Saputra", "Lestari", "Hidayat", "Nugroho", "Kusuma", "Siregar", "Halim"];
+const FIRST = ["Andi", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gilang", "Hana", "Indra", "Joko", "Kiki", "Lina", "Made", "Nina", "Oki", "Putra", "Rina", "Sari", "Tono", "Wulan", "Yoga", "Zahra", "Bayu", "Dimas", "Farah", "Galih", "Intan", "Kevin", "Laras", "Nadia", "Raka", "Salsa", "Tegar", "Vina", "Arif", "Bella"];
+const LAST = ["Pratama", "Santoso", "Wijaya", "Saputra", "Lestari", "Hidayat", "Nugroho", "Kusuma", "Siregar", "Halim", "Gunawan", "Permana", "Situmorang", "Rahman", "Setiawan", "Utami"];
+const TEAMS = ["FC Kopi Pagi", "Garuda Muda", "Tim Kantor Sudirman", "Alumni SMAN 8", "Bola Senin Malam", "PS Cempaka", "Futsal IT Squad", "Persija Fans Club", "Komunitas Ojol", "Arek Futsal"];
+
+const COLLECTIONS = [
+  col.settings, col.branches, col.services, col.pricingRules, col.blockouts, col.bookings, col.slotLocks,
+  col.payments, col.members, col.vouchers, col.notifications, col.users, col.auditLogs,
+];
 
 async function wipe() {
   // The emulator answers 409 while it is still finishing earlier transactions; retry briefly.
@@ -236,22 +255,38 @@ async function wipe() {
   }
 }
 
+/** Production only, behind --reset: removes this app's collections and every Auth user. */
+async function resetProduction() {
+  const db = adminDb();
+  for (const c of COLLECTIONS) await db.recursiveDelete(db.collection(c));
+  const auth = adminAuth();
+  for (let page = await auth.listUsers(1000); page.users.length; page = await auth.listUsers(1000)) {
+    await auth.deleteUsers(page.users.map((u) => u.uid));
+  }
+}
+
 async function main() {
   const seed = SEEDS[vertical as keyof typeof SEEDS]();
   const db = adminDb();
   if (production) {
     const existing = await db.collection(col.branches).limit(1).get();
     if (!existing.empty) {
-      console.error("Project ini sudah berisi data. Seed --production hanya untuk project kosong; tidak ada yang diubah.");
-      process.exit(1);
+      if (!process.argv.includes("--reset")) {
+        console.error("Project ini sudah berisi data. Tambahkan --reset untuk menghapus data demo lalu mengisi ulang.");
+        process.exit(1);
+      }
+      console.log("Menghapus data demo lama…");
+      await resetProduction();
     }
   } else {
     await wipe();
   }
-  const today = jakartaNow().date;
+  const nowMs = Date.now();
+  const now = jakartaNow(nowMs);
+  const today = now.date;
 
   // --- catalogue ---
-  let batch = db.batch();
+  const batch = db.batch();
   batch.set(db.collection(col.settings).doc("brand"), seed.brand);
   for (const { id, ...b } of seed.branches) batch.set(db.collection(col.branches).doc(id), b);
   for (const { id, ...r } of seed.resources) batch.set(db.collection(col.resources(r.branchId)).doc(id), r);
@@ -261,6 +296,7 @@ async function main() {
     serviceIds.push(ref.id);
     batch.set(ref, s);
   }
+  const rules: PricingRule[] = seed.pricing.map((p, i) => ({ ...p, id: `r${i}` }));
   for (const p of seed.pricing) batch.set(db.collection(col.pricingRules).doc(), p);
   const firstBranch = seed.branches[0];
   const blockout: Omit<Blockout, "id"> = {
@@ -274,16 +310,24 @@ async function main() {
   batch.set(db.collection(col.blockouts).doc(), blockout);
 
   // --- members & vouchers ---
+  const allBranches = seed.branches.map((b) => b.id);
   const members: Omit<Member, "id">[] = [
-    { name: "Tim Garuda FC", phone: "081311112222", tier: "Gold", discountPercent: 15, branchIds: null, validUntil: addDays(today, 180), active: true, createdAt: Date.now() },
-    { name: "Rizky", phone: "081322223333", tier: "Silver", discountPercent: 10, branchIds: null, validUntil: addDays(today, 90), active: true, createdAt: Date.now() },
-    { name: "Member Demo", phone: "081299990000", tier: "Gold", discountPercent: 20, branchIds: null, validUntil: null, active: true, createdAt: Date.now() },
+    { name: "Member Demo", phone: "081299990000", tier: "Gold", discountPercent: 20, branchIds: null, validUntil: null, active: true, createdAt: nowMs },
+    { name: seed.upcoming[0].name, phone: seed.upcoming[0].phone, tier: "Gold", discountPercent: 15, branchIds: null, validUntil: addDays(today, 180), active: true, createdAt: nowMs },
+    { name: seed.upcoming[1].name, phone: seed.upcoming[1].phone, tier: "Silver", discountPercent: 10, branchIds: null, validUntil: addDays(today, 90), active: true, createdAt: nowMs },
+    { name: "Dewi Lestari", phone: "081310101010", tier: "Silver", discountPercent: 10, branchIds: [allBranches[0]], validUntil: addDays(today, 60), active: true, createdAt: nowMs },
+    { name: "Fajar Nugroho", phone: "081320202020", tier: "Bronze", discountPercent: 5, branchIds: null, validUntil: addDays(today, 30), active: true, createdAt: nowMs },
+    { name: "Laras Utami", phone: "081330303030", tier: "Gold", discountPercent: 15, branchIds: null, validUntil: addDays(today, 365), active: true, createdAt: nowMs },
+    { name: "Kevin Halim", phone: "081340404040", tier: "Silver", discountPercent: 10, branchIds: [allBranches[1]], validUntil: addDays(today, -5), active: true, createdAt: nowMs },
+    { name: "Bayu Setiawan", phone: "081350505050", tier: "Bronze", discountPercent: 5, branchIds: null, validUntil: null, active: false, createdAt: nowMs },
   ];
   for (const m of members) batch.set(db.collection(col.members).doc(m.phone), m);
   const vouchers: Omit<Voucher, "id">[] = [
-    { code: "HEMAT20", description: "Diskon 20% maks Rp50.000", type: "percent", value: 20, maxDiscount: 50000, minSpend: 0, validFrom: addDays(today, -7), validUntil: addDays(today, 60), branchIds: null, quota: 100, usedCount: 0, active: true },
-    { code: "POTONG25K", description: "Potongan Rp25.000 min. Rp100.000", type: "fixed", value: 25000, maxDiscount: null, minSpend: 100000, validFrom: today, validUntil: addDays(today, 30), branchIds: null, quota: null, usedCount: 0, active: true },
+    { code: "HEMAT20", description: "Diskon 20% maks Rp50.000", type: "percent", value: 20, maxDiscount: 50000, minSpend: 0, validFrom: addDays(today, -7), validUntil: addDays(today, 60), branchIds: null, quota: 100, usedCount: 37, active: true },
+    { code: "POTONG25K", description: "Potongan Rp25.000 min. Rp100.000", type: "fixed", value: 25000, maxDiscount: null, minSpend: 100000, validFrom: today, validUntil: addDays(today, 30), branchIds: null, quota: null, usedCount: 12, active: true },
     { code: "SEKALI", description: "Kuota 1, buat demo kuota habis", type: "percent", value: 50, maxDiscount: null, minSpend: 0, validFrom: today, validUntil: addDays(today, 30), branchIds: null, quota: 1, usedCount: 0, active: true },
+    { code: "WEEKDAY15", description: "15% untuk jadwal Senin–Kamis", type: "percent", value: 15, maxDiscount: 75000, minSpend: 0, validFrom: addDays(today, -30), validUntil: addDays(today, 45), branchIds: [allBranches[0]], quota: 200, usedCount: 88, active: true },
+    { code: "LEBARAN", description: "Promo musim lalu", type: "fixed", value: 50000, maxDiscount: null, minSpend: 200000, validFrom: addDays(today, -120), validUntil: addDays(today, -60), branchIds: null, quota: 300, usedCount: 300, active: false },
   ];
   for (const v of vouchers) batch.set(db.collection(col.vouchers).doc(v.code), v);
   await batch.commit();
@@ -304,112 +348,218 @@ async function main() {
   }
   const owner = uids["owner@demo.test"];
 
-  // --- upcoming bookings (through the engine, so locks are real) ---
-  for (const u of seed.upcoming) {
-    const branch = seed.branches.find((b) => b.id === u.branchId)!;
-    const svc = u.serviceIdx !== undefined ? seed.services[u.serviceIdx] : null;
-    const n = svc ? svc.durationMinutes / branch.slotMinutes : (u.slots ?? 1);
-    const { booking } = await createBooking(db, {
-      branchId: u.branchId,
-      resourceId: u.resourceId,
-      serviceId: u.serviceIdx !== undefined ? serviceIds[u.serviceIdx] : null,
-      date: addDays(today, u.dayOffset),
-      startTimes: Array.from({ length: n }, (_, i) => fromMinutes(toMinutes(u.start) + i * branch.slotMinutes)),
-      customer: { name: u.name, phone: u.phone },
-      paymentPlan: "pay_at_venue",
-      source: "phone",
-      createdBy: owner,
-      cashPaid: u.cash,
-    });
-    // Fill the simulated WhatsApp outbox so the demo shows it in use.
-    await notify("booking_confirmed", booking);
-    if (u.dayOffset === 1) await notify("booking_reminder", booking);
+  // --- bookings: 60 days back, today, 14 days ahead ---
+  // Written directly (fresh database), with slot locks for everything from
+  // today on so the live grid and the engine see those slots as taken.
+  const rand = rng(42);
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
+  const memberByPhone = new Map(members.map((m) => [m.phone, { ...m, id: m.phone }]));
+  const regulars = Array.from({ length: 70 }, (_, i) => ({
+    name: vertical === "futsal" && i % 3 === 0 ? TEAMS[i % TEAMS.length] : `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`,
+    phone: `0813${String(60000000 + i * 1373).padStart(8, "0")}`,
+  }));
+  const customer = () => {
+    const r = rand();
+    if (r < 0.08) return pick(members.filter((m) => m.active));
+    if (r < 0.55) return pick(regulars);
+    return { name: `${pick(FIRST)} ${pick(LAST)}`, phone: `0812${String(Math.floor(rand() * 1e8)).padStart(8, "0")}` };
+  };
+
+  const writer = db.bulkWriter();
+  const taken = new Set<string>();
+  const key = (b: string, r: string, d: string, t: string) => `${b}|${r}|${d}|${t}`;
+  const recent: Booking[] = [];
+  let written = 0;
+
+  type Spec = {
+    branch: Branch;
+    resourceId: string;
+    service: (Omit<Service, "id"> & { id: string }) | null;
+    date: string;
+    times: string[];
+    who: { name: string; phone: string };
+    source: Booking["source"];
+    seriesId?: string | null;
+    cash?: number;
+    status?: Booking["status"];
+  };
+
+  function place(spec: Spec): boolean {
+    const { branch, resourceId, service, date, times } = spec;
+    const starts = slotStartsForDate(branch, date);
+    if (times.some((t) => !starts.includes(t) || taken.has(key(branch.id, resourceId, date, t)))) return false;
+    if (blockout.branchId === branch.id && blockout.resourceId === resourceId && blockout.date === date) {
+      if (times.some((t) => toMinutes(t) < toMinutes(blockout.endTime) && toMinutes(t) >= toMinutes(blockout.startTime))) return false;
+    }
+    times.forEach((t) => taken.add(key(branch.id, resourceId, date, t)));
+
+    const endTime = fromMinutes(toMinutes(times.at(-1)!) + branch.slotMinutes);
+    const startMs = jakartaToEpoch(date, times[0]);
+    const endMs = jakartaToEpoch(date, endTime);
+    const subtotal =
+      service?.price ?? times.reduce((sum, t) => sum + (priceForSlot(rules, { resourceId, date, startTime: t }) ?? 0), 0);
+    const member = memberByPhone.get(spec.who.phone) ?? null;
+    const priced = applyDiscounts(subtotal, branch.dp, { branchId: branch.id, date, member });
+
+    const roll = rand();
+    let status: Booking["status"] = spec.status ?? "confirmed";
+    if (!spec.status) {
+      if (endMs <= nowMs) status = roll < 0.05 ? "cancelled" : roll < 0.08 && spec.source === "online" ? "expired" : "completed";
+      else if (startMs <= nowMs) status = "checked_in";
+      else status = roll < 0.03 ? "cancelled" : "confirmed";
+    }
+    let paid = 0;
+    if (status === "completed") paid = priced.total;
+    else if (status === "checked_in") paid = rand() < 0.7 ? priced.total : priced.dpAmount;
+    else if (status === "confirmed")
+      paid = spec.cash ?? (spec.source === "online" ? (rand() < 0.4 ? priced.total : priced.dpAmount) : rand() < 0.5 ? priced.dpAmount : 0);
+    else if (status === "payment_conflict") paid = priced.dpAmount;
+    const refunded = status === "cancelled" && spec.source === "online" ? priced.dpAmount : 0;
+
+    const createdAt = Math.min(nowMs - 60_000, startMs - Math.floor((0.2 + rand() * 6) * 86_400_000));
+    const ref = db.collection(col.bookings).doc();
+    const by = spec.source === "online" ? "customer" : owner;
+    const history: Booking["history"] = [{ at: createdAt, action: "created", by, ...(spec.seriesId ? { note: "Rutin mingguan" } : {}) }];
+    if (status === "checked_in" || status === "completed") history.push({ at: startMs - 5 * 60_000, action: "check_in", by: owner });
+    if (status === "completed") history.push({ at: endMs, action: "complete", by: owner });
+    if (status === "cancelled") history.push({ at: createdAt + 3_600_000, action: "cancelled", by, note: "Pelanggan minta batal" });
+
+    const b: Booking = {
+      id: ref.id,
+      code: generateBookingCode(),
+      branchId: branch.id,
+      resourceId,
+      serviceId: service?.id ?? null,
+      serviceName: service?.name ?? null,
+      date,
+      startTimes: times,
+      startTime: times[0],
+      endTime,
+      customer: spec.who,
+      status,
+      subtotal: priced.subtotal,
+      discounts: priced.discounts,
+      voucherCode: null,
+      total: priced.total,
+      dpAmount: priced.dpAmount,
+      paidAmount: paid,
+      refundedAmount: refunded,
+      rescheduleCount: 0,
+      seriesId: spec.seriesId ?? null,
+      paymentPlan: spec.source === "online" ? (paid >= priced.total ? "full" : "dp") : "pay_at_venue",
+      source: spec.source,
+      createdBy: by,
+      createdAt,
+      expiresAt: null,
+      history,
+      ...(status === "cancelled" ? { cancelReason: "Pelanggan minta batal" } : {}),
+    };
+    const { id, ...doc } = b;
+    writer.set(ref, doc);
+
+    // Locks from today on, so availability and the engine agree with the calendar.
+    if (date >= today && ["confirmed", "checked_in", "completed"].includes(status)) {
+      for (const t of times) {
+        const lock: SlotLock = { branchId: branch.id, resourceId, date, startTime: t, bookingId: id, status: "confirmed", expiresAt: null };
+        writer.set(db.collection(col.slotLocks).doc(slotLockId(branch.id, resourceId, date, t)), lock);
+      }
+    }
+    // Cancelled and lapsed bookings give their slots back; everything else keeps them.
+    if (status === "cancelled" || status === "expired") times.forEach((t) => taken.delete(key(branch.id, resourceId, date, t)));
+    if (paid > 0 && date >= addDays(today, -7)) {
+      const online = spec.source === "online";
+      const pay: Omit<Payment, "id"> = {
+        bookingId: id,
+        branchId: branch.id,
+        provider: online ? "simulator" : "cash",
+        type: paid >= priced.total ? "full" : "dp",
+        amount: paid,
+        status: "paid",
+        createdAt,
+        paidAt: createdAt + 120_000,
+        expiresAt: null,
+        method: online ? pick(["qris", "bca_va", "gopay", "shopeepay", "bni_va", "ovo"]) : "tunai",
+      };
+      writer.set(db.collection(col.payments).doc(), pay);
+    }
+    written++;
+    if (date >= today && date <= addDays(today, 1) && status === "confirmed") recent.push(b);
+    return true;
   }
 
-  // --- history: past bookings written directly (no locks needed for the past) ---
-  const rand = rng(42);
-  const memberByPhone = new Map(members.map((m) => [m.phone, { ...m, id: m.phone }]));
-  let written = 0;
-  batch = db.batch();
-  let inBatch = 0;
-  for (let back = 45; back >= 1; back--) {
-    const date = addDays(today, -back);
-    const weekend = [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
-    for (const branch of seed.branches) {
-      const courts = seed.resources.filter((r) => r.branchId === branch.id);
-      const branchServices = seed.services.map((s, i) => ({ ...s, id: serviceIds[i] })).filter((s) => s.branchId === branch.id);
-      for (const court of courts) {
-        const starts = slotStartsForDate(branch, date);
-        const taken = new Set<string>();
-        for (const start of starts) {
-          if (taken.has(start)) continue;
-          const hour = Math.floor(toMinutes(start) / 60);
-          if (rand() > seed.demand(hour, weekend) * (branch.slotMinutes / 60)) continue;
-          const svcOptions = branchServices.filter((s) => !s.resourceIds || s.resourceIds.includes(court.id));
-          const svc = svcOptions.length ? svcOptions[Math.floor(rand() * svcOptions.length)] : null;
-          const n = svc ? svc.durationMinutes / branch.slotMinutes : rand() < 0.35 ? 2 : 1;
-          const times = Array.from({ length: n }, (_, i) => fromMinutes(toMinutes(start) + i * branch.slotMinutes));
-          if (times.some((t) => taken.has(t) || !starts.includes(t))) continue;
-          times.forEach((t) => taken.add(t));
+  const svcOf = (i: number | undefined) => (i === undefined ? null : { ...seed.services[i], id: serviceIds[i] });
 
-          const subtotal = svc?.price ?? times.reduce((sum, t) => sum + (priceForSlot(seed.pricing.map((p, i) => ({ ...p, id: String(i) })), { resourceId: court.id, date, startTime: t }) ?? 0), 0);
-          const regular = rand() < 0.12;
-          const phone = regular ? [...memberByPhone.keys()][Math.floor(rand() * 3)] : `0812${String(Math.floor(rand() * 1e8)).padStart(8, "0")}`;
-          const member = memberByPhone.get(phone) ?? null;
-          const name = member?.name ?? `${FIRST[Math.floor(rand() * FIRST.length)]} ${LAST[Math.floor(rand() * LAST.length)]}`;
-          const priced = applyDiscounts(subtotal, branch.dp, { branchId: branch.id, date, member });
-          const sourceRoll = rand();
-          const source = sourceRoll < 0.55 ? "online" : sourceRoll < 0.8 ? "walk_in" : "phone";
-          const outcome = rand();
-          const status = outcome < 0.07 ? "cancelled" : outcome < 0.11 && source === "online" ? "expired" : "completed";
-          const createdAt = jakartaToEpoch(date, start) - Math.floor(rand() * 5 * 86_400_000);
-          const ref = db.collection(col.bookings).doc();
-          const b: Omit<Booking, "id"> = {
-            code: generateBookingCode(),
-            branchId: branch.id,
-            resourceId: court.id,
-            serviceId: svc?.id ?? null,
-            serviceName: svc?.name ?? null,
-            date,
-            startTimes: times,
-            startTime: times[0],
-            endTime: fromMinutes(toMinutes(times.at(-1)!) + branch.slotMinutes),
-            customer: { name, phone },
-            status,
-            subtotal: priced.subtotal,
-            discounts: priced.discounts,
-            voucherCode: null,
-            total: priced.total,
-            dpAmount: priced.dpAmount,
-            paidAmount: status === "completed" ? priced.total : 0,
-            refundedAmount: status === "cancelled" && source === "online" ? priced.dpAmount : 0,
-            rescheduleCount: 0,
-            seriesId: null,
-            paymentPlan: source === "online" ? "dp" : "pay_at_venue",
-            source,
-            createdBy: source === "online" ? "customer" : owner,
-            createdAt,
-            expiresAt: null,
-            history: [{ at: createdAt, action: "created", by: source === "online" ? "customer" : owner }],
-            ...(status === "cancelled" ? { cancelReason: "Pelanggan minta batal" } : {}),
-          };
-          batch.set(ref, b);
-          written++;
-          if (++inBatch >= 400) {
-            await batch.commit();
-            batch = db.batch();
-            inBatch = 0;
-          }
+  // Named bookings and weekly series go first so the random fill works around them.
+  for (const u of seed.upcoming) {
+    const branch = seed.branches.find((b) => b.id === u.branchId)!;
+    const service = svcOf(u.serviceIdx);
+    const n = service ? service.durationMinutes / branch.slotMinutes : (u.slots ?? 1);
+    const times = Array.from({ length: n }, (_, i) => fromMinutes(toMinutes(u.start) + i * branch.slotMinutes));
+    const seriesId = u.weekly ? db.collection(col.bookings).doc().id : null;
+    const offsets = u.weekly ? [-28, -21, -14, -7, 0, 7, 14, 21, 28, 35, 42].map((w) => u.dayOffset + w) : [u.dayOffset];
+    for (const off of offsets) {
+      place({ branch, resourceId: u.resourceId, service, date: addDays(today, off), times, who: { name: u.name, phone: u.phone }, source: "phone", seriesId, cash: off === u.dayOffset ? u.cash : undefined });
+    }
+  }
+
+  // One booking paid after its hold ran out and its slot was retaken: shows the refund flow.
+  {
+    const branch = seed.branches[0];
+    const res = seed.resources.find((r) => r.branchId === branch.id)!;
+    const tomorrow = addDays(today, 1);
+    const free = slotStartsForDate(branch, tomorrow).find((t) => !taken.has(key(branch.id, res.id, tomorrow, t)) && toMinutes(t) >= 14 * 60);
+    if (free) {
+      const service = seed.services.length ? { ...seed.services[0], id: serviceIds[0] } : null;
+      const n = service ? service.durationMinutes / branch.slotMinutes : 1;
+      const times = Array.from({ length: n }, (_, i) => fromMinutes(toMinutes(free) + i * branch.slotMinutes));
+      // Someone else holds the slot…
+      place({ branch, resourceId: res.id, service, date: tomorrow, times, who: { name: "Gilang Ramadhan", phone: "081377770001" }, source: "online" });
+      // …and this customer paid too late.
+      times.forEach((t) => taken.delete(key(branch.id, res.id, tomorrow, t)));
+      place({ branch, resourceId: res.id, service, date: tomorrow, times, who: { name: "Putri Anggraini", phone: "081377770002" }, source: "online", status: "payment_conflict" });
+    }
+  }
+
+  // Random demand: busy hours by vertical, fuller near today, thinning out ahead.
+  // --light (used by the E2E tests): no random bookings after today, so test slots stay free.
+  const lastDay = process.argv.includes("--light") ? 0 : 14;
+  for (let off = -60; off <= lastDay; off++) {
+    const date = addDays(today, off);
+    const weekend = [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+    const nearness = off <= 0 ? 1 : off <= 2 ? 0.9 : Math.max(0.3, 0.9 - (off - 2) * 0.05);
+    for (const branch of seed.branches) {
+      const branchServices = seed.services.map((s, i) => ({ ...s, id: serviceIds[i] })).filter((s) => s.branchId === branch.id);
+      for (const court of seed.resources.filter((r) => r.branchId === branch.id)) {
+        const starts = slotStartsForDate(branch, date);
+        for (const start of starts) {
+          if (taken.has(key(branch.id, court.id, date, start))) continue;
+          const hour = Math.floor(toMinutes(start) / 60);
+          if (rand() > seed.demand(hour, weekend) * nearness * (branch.slotMinutes / 60) * 1.15) continue;
+          const options = branchServices.filter((s) => !s.resourceIds || s.resourceIds.includes(court.id));
+          const service = options.length ? pick(options) : null;
+          const n = service ? service.durationMinutes / branch.slotMinutes : rand() < 0.4 ? 2 : 1;
+          const times = Array.from({ length: n }, (_, i) => fromMinutes(toMinutes(start) + i * branch.slotMinutes));
+          const sr = rand();
+          const source: Booking["source"] = sr < 0.58 ? "online" : sr < 0.82 ? "walk_in" : "phone";
+          // A booking made for a slot that already started today is a walk-in.
+          const startedToday = date === today && toMinutes(start) <= now.minutes;
+          place({ branch, resourceId: court.id, service, date, times, who: customer(), source: startedToday && source === "online" ? "walk_in" : source });
         }
       }
     }
   }
-  await batch.commit();
+  await writer.close();
 
-  console.log(`Seed selesai: demo "${seed.brand.businessName}" (${vertical}), ${written} booking riwayat.`);
+  // Simulated WhatsApp outbox for today's and tomorrow's bookings.
+  for (const b of recent.slice(0, 24)) {
+    await notify("booking_confirmed", b);
+    if (b.date !== today) await notify("booking_reminder", b);
+  }
+
+  console.log(`Seed selesai: demo "${seed.brand.businessName}" (${vertical}), ${written} booking (60 hari lalu s/d 14 hari ke depan).`);
   console.log(`Akun staf (password semua: ${DEMO_PASSWORD}):`);
   for (const s of staff) console.log(`  ${s.role.padEnd(13)} ${s.email}`);
-  console.log("Member demo: 081299990000 (diskon 20%). Voucher: HEMAT20, POTONG25K, SEKALI (kuota 1).");
+  console.log("Member demo: 081299990000 (diskon 20%). Voucher: HEMAT20, POTONG25K, SEKALI (kuota 1), WEEKDAY15.");
 }
 
 main().then(

@@ -4,7 +4,7 @@ import { addDays, jakartaNow } from "../../src/lib/time";
 
 // Same engine, different business: the barbershop demo sells fixed-price
 // services by kapster. Runs last (file name) and restores the futsal demo.
-const seed = (v: string) => execSync(`npx tsx --env-file=.env.local scripts/seed.ts --vertical=${v}`, { stdio: "ignore" });
+const seed = (v: string) => execSync(`npx tsx --env-file=.env.local scripts/seed.ts --vertical=${v} --light`, { stdio: "ignore" });
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(() => seed("barbershop"));

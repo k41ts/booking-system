@@ -51,6 +51,10 @@ All of it sits inside `prefers-reduced-motion: no-preference`. Hover styles rely
 - Skip link "Langsung ke konten" on every page; each page has `<main id="main">`.
 - Modals are native `<dialog>` (focus trap, Esc, backdrop click) with `overscroll-behavior: contain`.
 
+## Home (public)
+
+The app's signature, the slot grid, is the hero: a live "Jadwal hari ini" board with one row of bars per court for every branch, brand = free, stone-200 = taken, start and closing time under each branch. Next to it the business name at `text-5xl`, the tagline and one primary action. Branch cards carry only real data: open/closed now, price from, today's hours, number of courts, the next four free times. No invented stats, no feature cards, no testimonials.
+
 ## Components
 
 `src/components/ui.tsx`: `Button` (primary / secondary / ghost / danger, sm / md / lg, loading), `Field`, `Input`, `Select` (full width unless a `w-*` class is given), `Card`, `Badge`, `Alert` (error / info / success / warning, with live-region roles), `Modal`, `Spinner`, `PageLoading`, `ClientOnly`. Use these before writing new markup.
