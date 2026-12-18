@@ -39,7 +39,7 @@ export default function MembersPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Member</h1>
+          <h1 className="display pb-2 text-[40px]">Member</h1>
           <p className="text-sm text-stone-600">Booking dengan nomor HP member otomatis dapat diskon, online maupun di kasir.</p>
         </div>
         <Button

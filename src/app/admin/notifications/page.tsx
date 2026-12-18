@@ -36,7 +36,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Notifikasi WhatsApp</h1>
+        <h1 className="display pb-2 text-[40px]">Notifikasi WhatsApp</h1>
         <p className="text-sm text-stone-600">
           Pesan otomatis ke pelanggan. Mode demo: pesan <strong>tidak benar-benar dikirim</strong>, hanya dicatat di sini.
         </p>

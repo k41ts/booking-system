@@ -88,7 +88,7 @@ export function BookingStatusView({ id }: { id: string }) {
         <div>
           {b.business && <p className="mb-2 text-sm font-medium text-stone-600">{b.business.name}</p>}
           <Badge className={STATUS_BADGE[b.status]}>{STATUS_LABEL[b.status]}</Badge>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight" data-testid="booking-headline">
+          <h1 className="display mt-4 text-6xl text-balance md:text-7xl" data-testid="booking-headline">
             {HEADLINE[b.status]}
           </h1>
         </div>
@@ -125,15 +125,15 @@ export function BookingStatusView({ id }: { id: string }) {
 
         <Card className="overflow-hidden">
           {live && (
-            <div className="flex flex-col items-center border-b border-dashed border-stone-300 bg-brand-soft p-6">
+            <div className="flex flex-col items-center bg-ball p-8">
               <QRCodeSVG value={b.code} size={140} bgColor="transparent" />
-              <p className="mt-3 font-mono text-xl font-semibold tracking-widest" data-testid="booking-code">
+              <p className="display mt-6 text-7xl" data-testid="booking-code">
                 {b.code}
               </p>
-              <p className="mt-1 text-xs text-stone-600">Tunjukkan ke kasir saat datang</p>
+              <p className="mt-3 text-base">Tunjukkan ke kasir saat datang</p>
             </div>
           )}
-          <dl className="divide-y divide-stone-100 text-sm">
+          <dl className="divide-y divide-stone-100 text-base">
             {!live && <Item k="Kode booking" v={<span className="font-mono font-semibold">{b.code}</span>} />}
             <Item k="Cabang" v={b.branch.name} />
             {b.service && <Item k={v.serviceLabel} v={b.service.name} />}

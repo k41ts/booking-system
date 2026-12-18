@@ -9,7 +9,7 @@ export default function AkunPage() {
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 md:py-16">
         <Suspense fallback={<PageLoading />}>
           <ClientOnly>
             <Account />

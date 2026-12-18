@@ -33,7 +33,7 @@ export default function MasterPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Cabang & harga</h1>
+        <h1 className="display pb-2 text-[40px]">Cabang & harga</h1>
         {s.can("platform") && (
           <Button size="sm" variant="secondary" onClick={() => setCreatingBranch(true)}>
             <IconPlus /> Cabang baru

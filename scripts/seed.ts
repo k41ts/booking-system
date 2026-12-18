@@ -375,7 +375,7 @@ const BUSINESSES: BusinessSeed[] = [
       city: "Depok",
       coverUrl: photo("ps", 0),
       logoUrl: "",
-      primaryColor: "#4338ca",
+      primaryColor: "#16407a",
       whatsapp: "081200006161",
     },
     branches: [
@@ -405,7 +405,7 @@ const BUSINESSES: BusinessSeed[] = [
       city: "Jakarta",
       coverUrl: photo("ps", 6),
       logoUrl: "",
-      primaryColor: "#7e22ce",
+      primaryColor: "#0f3d5e",
       whatsapp: "081200006262",
     },
     branches: [
@@ -461,7 +461,7 @@ const BUSINESSES: BusinessSeed[] = [
       city: "Jakarta",
       coverUrl: photo("studio", 0),
       logoUrl: "",
-      primaryColor: "#7c3aed",
+      primaryColor: "#b03468",
       whatsapp: "081200008181",
     },
     branches: [
@@ -594,7 +594,7 @@ const BUSINESSES: BusinessSeed[] = [
       city: "Tangerang Selatan",
       coverUrl: photo("salon", 4),
       logoUrl: "",
-      primaryColor: "#a21caf",
+      primaryColor: "#8f1d3f",
       whatsapp: "081200001111",
     },
     branches: [

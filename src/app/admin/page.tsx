@@ -65,7 +65,7 @@ export default function CalendarPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div className="mr-auto min-w-0">
-          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Kalender</h1>
+          <h1 className="display pb-2 text-[40px]">Kalender</h1>
           <p className="mt-1 text-sm text-stone-600 tabular-nums">
             {formatDateId(date)}
             {live > 0 && ` · ${live} ${v.resourceLower} sedang dipakai`}

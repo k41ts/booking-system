@@ -73,7 +73,7 @@ export default function BookingsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Daftar booking</h1>
+        <h1 className="display pb-2 text-[40px]">Daftar booking</h1>
         <button onClick={exportCsv} className="text-sm text-brand underline disabled:opacity-40" disabled={!rows.length}>
           Export CSV
         </button>

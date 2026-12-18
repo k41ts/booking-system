@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { collection, doc, query, where } from "firebase/firestore";
 import { BusinessProvider, useBusiness, useVertical } from "@/components/brand";
@@ -12,7 +12,7 @@ import { clientDb } from "@/lib/firebase/client";
 import { api, ApiError } from "@/lib/client/api";
 import { useLiveDoc, useLiveQuery, useNow } from "@/lib/client/hooks";
 import { buildAvailability, type SlotView } from "@/lib/booking/availability";
-import { addDays, dayOfWeek, formatDateId, formatRupiah, fromMinutes, jakartaNow, toMinutes } from "@/lib/time";
+import { addDays, dayOfWeek, formatDateId, formatRupiah, fromMinutes, isDate, jakartaNow, toMinutes } from "@/lib/time";
 import type { Blockout, Branch, Business, CustomerProfile, Discount, PricingRule, Resource, Service, SlotLock } from "@/lib/types";
 import { IconArrowLeft, IconMapPin } from "@/components/icons";
 
@@ -50,7 +50,9 @@ function BranchBooking({ branchId }: { branchId: string }) {
   const now = useNow(30_000);
   const today = jakartaNow(now).date;
 
-  const [date, setDate] = useState(today);
+  // A link from the hour search carries its date; anything outside the window is ignored.
+  const asked = useSearchParams().get("tanggal") ?? "";
+  const [date, setDate] = useState(asked >= today && asked < addDays(today, DAYS_AHEAD) && isDate(asked) ? asked : today);
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [resourceId, setResourceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -158,42 +160,36 @@ function BranchBooking({ branchId }: { branchId: string }) {
 
   return (
     <div className="fade-in">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-stone-600">
-        <Link href="/" className="inline-flex items-center gap-1.5 hover:text-stone-900">
-          <IconArrowLeft size={14} /> Semua tempat
-        </Link>
-        <span className="text-stone-400" aria-hidden>
-          /
-        </span>
-        <Link href={`/?kategori=${business.category}`} className="hover:text-stone-900">
-          {v.label}
-        </Link>
-      </nav>
-      <header className="mt-4 grid gap-6 md:grid-cols-12 md:items-center">
-        <div className="order-2 md:order-1 md:col-span-5">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-tight text-balance">{business.name}</h1>
-          <p className="mt-1 text-base text-stone-900">{[...new Set([b.name, b.area, b.city].filter(Boolean))].join(" · ")}</p>
-          {b.address && (
-            <p className="mt-2 flex items-start gap-1.5 text-sm text-stone-600">
-              <IconMapPin size={16} className="mt-0.5 shrink-0 text-stone-500" /> {b.address}
-            </p>
-          )}
-          {business.description && <p className="mt-4 max-w-prose text-sm leading-6 text-pretty text-stone-600">{business.description}</p>}
+      <header className="grid bg-brand text-white md:min-h-[68svh] md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="gutter order-2 flex flex-col justify-between gap-12 py-8 md:order-1 md:py-10">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-5 gap-y-1 font-medium">
+            <Link href="/#tempat" className="inline-flex items-center gap-2 underline-offset-4 hover:underline">
+              <IconArrowLeft size={16} /> Semua tempat
+            </Link>
+            <Link href={`/?kategori=${business.category}#tempat`} className="underline-offset-4 hover:underline">
+              {v.label}
+            </Link>
+          </nav>
+          <div>
+            <h1 className="display text-[15vw] text-balance md:text-[min(7.2vw,120px)]">{business.name}</h1>
+            <p className="mt-5 text-xl font-semibold">{[...new Set([b.name, b.area, b.city].filter(Boolean))].join(", ")}</p>
+            {b.address && (
+              <p className="mt-1 flex items-start gap-2 text-base">
+                <IconMapPin size={18} className="mt-1 shrink-0" /> {b.address}
+              </p>
+            )}
+            {business.description && <p className="mt-5 max-w-[52ch] text-base text-pretty md:text-lg md:leading-7">{business.description}</p>}
+          </div>
         </div>
-        <Photo
-          src={b.imageUrl || business.coverUrl}
-          width={720}
-          priority
-          className="order-1 aspect-[2/1] w-full rounded-lg md:order-2 md:col-span-7"
-        />
+        <Photo src={b.imageUrl || business.coverUrl} width={1100} priority className="order-1 h-[44svh] w-full md:order-2 md:h-full" />
       </header>
 
-      <div className="mt-10 grid gap-8 border-t border-stone-200 pt-8 lg:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-8">
+      <div className="gutter grid gap-12 py-12 md:py-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
+        <div className="min-w-0 space-y-14">
           {usesServices && (
             <section aria-label={`Pilih ${v.serviceLabel.toLowerCase()}`}>
-              <h2 className="mb-3 text-base font-semibold">{v.serviceLabel}</h2>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <h2 className="display mb-5 text-5xl md:text-6xl">{v.serviceLabel}</h2>
+              <div className="grid gap-1.5 xl:grid-cols-2">
                 {services.map((s) => {
                   const active = s.id === serviceId;
                   return (
@@ -206,17 +202,17 @@ function BranchBooking({ branchId }: { branchId: string }) {
                       aria-pressed={active}
                       data-service={s.id}
                       className={cx(
-                        "flex gap-3 rounded-lg border p-2.5 text-left transition-colors",
-                        active ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-stone-200 bg-white hover:border-stone-400",
+                        "flex items-center gap-4 p-3 text-left transition-colors",
+                        active ? "bg-brand text-white" : "bg-stone-100 hover:bg-stone-200",
                       )}
                     >
-                      {s.imageUrl && <Photo src={s.imageUrl} width={64} className="size-16 shrink-0 rounded-md" />}
+                      {s.imageUrl && <Photo src={s.imageUrl} width={96} className="size-24 shrink-0" />}
                       <span className="min-w-0 flex-1 py-0.5">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium text-stone-900">{s.name}</span>
-                          <span className="shrink-0 text-sm font-medium tabular-nums">{s.price !== null ? formatRupiah(s.price) : "harga per jam"}</span>
+                          <span className="text-lg leading-6 font-semibold">{s.name}</span>
+                          <span className="shrink-0 font-semibold tabular-nums">{s.price !== null ? formatRupiah(s.price) : "harga per jam"}</span>
                         </span>
-                        <span className="mt-0.5 block text-xs text-stone-500">
+                        <span className="mt-1 block text-sm">
                           {s.durationMinutes} menit{s.description ? ` · ${s.description}` : ""}
                         </span>
                       </span>
@@ -230,8 +226,8 @@ function BranchBooking({ branchId }: { branchId: string }) {
           {ready && (
             <>
               <section aria-label="Pilih tanggal">
-                <h2 className="mb-3 text-base font-semibold">Tanggal</h2>
-                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+                <h2 className="display mb-5 text-5xl md:text-6xl">Tanggal</h2>
+                <div className="flex gap-1.5 overflow-x-auto pb-2">
                   {Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)).map((d, i) => {
                     const closed = !b.hours[dayOfWeek(d)];
                     const active = d === date;
@@ -246,15 +242,15 @@ function BranchBooking({ branchId }: { branchId: string }) {
                         data-date={d}
                         aria-pressed={active}
                         className={cx(
-                          "flex w-14 shrink-0 flex-col items-center rounded-md border py-2 text-sm transition-colors",
-                          active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 bg-white hover:border-stone-400",
+                          "flex w-[76px] shrink-0 flex-col items-start px-3 py-3 text-sm transition-colors",
+                          active ? "bg-brand text-white" : "bg-stone-100 hover:bg-stone-200",
                           closed && "opacity-40",
                         )}
                       >
-                        <span className={cx("text-xs", active ? "text-white/80" : "text-stone-500")}>
+                        <span className={"text-[13px] whitespace-nowrap"}>
                           {i === 0 ? "Hari ini" : SHORT_DAY[dayOfWeek(d)]}
                         </span>
-                        <span className="text-lg leading-tight font-medium tabular-nums">{Number(d.slice(8))}</span>
+                        <span className="display mt-2 text-4xl">{Number(d.slice(8))}</span>
                       </button>
                     );
                   })}
@@ -262,11 +258,11 @@ function BranchBooking({ branchId }: { branchId: string }) {
               </section>
 
               <section aria-label={`Pilih ${v.resourceLower}`}>
-                <h2 className="mb-3 text-base font-semibold">{v.resource}</h2>
+                <h2 className="display mb-5 text-5xl md:text-6xl">{v.resource}</h2>
                 {resources.length === 0 ? (
                   <Card className="p-4 text-sm text-stone-600">Tidak ada {v.resourceLower} untuk pilihan ini.</Card>
                 ) : (
-                  <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                  <div className="flex snap-x gap-1.5 overflow-x-auto pb-2">
                     {resources.map((r) => {
                       const active = r.id === activeResource?.id;
                       const n = free(r.id);
@@ -280,15 +276,15 @@ function BranchBooking({ branchId }: { branchId: string }) {
                           aria-pressed={active}
                           data-resource={r.id}
                           className={cx(
-                            "w-40 shrink-0 snap-start overflow-hidden rounded-lg border text-left text-sm transition-colors sm:w-44",
-                            active ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-stone-200 bg-white hover:border-stone-400",
+                            "w-56 shrink-0 snap-start overflow-hidden text-left transition-colors md:w-64",
+                            active ? "bg-brand text-white" : "bg-stone-100 hover:bg-stone-200",
                           )}
                         >
-                          <Photo src={r.imageUrl} width={176} className="aspect-[3/2] w-full" />
-                          <span className="block px-3 pt-2 font-medium text-stone-900">{r.name}</span>
-                          <span className="block truncate px-3 pb-2.5 text-xs text-stone-500">
+                          <Photo src={r.imageUrl} width={256} className="aspect-[3/2] w-full" />
+                          <span className="block px-4 pt-3 text-lg font-semibold">{r.name}</span>
+                          <span className="block truncate px-4 pb-4 text-sm">
                             {r.type ? `${r.type} · ` : ""}
-                            <span className={n ? "" : "text-[#c4242a]"}>{n ? `${n} slot kosong` : "penuh"}</span>
+                            <span className={n ? "" : "font-semibold"}>{n ? `${n} slot kosong` : "penuh"}</span>
                           </span>
                         </button>
                       );
@@ -298,12 +294,12 @@ function BranchBooking({ branchId }: { branchId: string }) {
               </section>
 
               <section aria-label="Pilih jam">
-                <div className="mb-3 flex items-baseline justify-between gap-2">
-                  <h2 className="text-base font-semibold">
-                    Jam <span className="font-normal text-stone-600">· {formatDateId(date)}</span>
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                  <h2 className="display text-5xl md:text-6xl">
+                    Jam
                   </h2>
-                  <span className="text-right text-xs text-stone-500">
-                    {service ? `Pilih jam mulai (${service.durationMinutes} menit)` : "Bisa pilih beberapa jam berurutan"}
+                  <span className="text-base">
+                    {formatDateId(date)}. {service ? `Pilih jam mulai (${service.durationMinutes} menit)` : "Bisa pilih beberapa jam berurutan"}
                   </span>
                 </div>
                 {locksQ.loading ? (
@@ -313,7 +309,7 @@ function BranchBooking({ branchId }: { branchId: string }) {
                 ) : upcoming.length === 0 ? (
                   <Card className="p-6 text-sm text-stone-600">Semua jam hari ini sudah lewat. Pilih tanggal lain.</Card>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-5">
                     {upcoming.map((s) => (
                       <SlotButton
                         key={s.startTime}
@@ -333,7 +329,7 @@ function BranchBooking({ branchId }: { branchId: string }) {
           )}
         </div>
 
-        <aside id="checkout" className="scroll-mt-20 lg:sticky lg:top-20 lg:self-start">
+        <aside id="checkout" className="scroll-mt-20 lg:sticky lg:top-8 lg:self-start">
           <Checkout
             branch={b}
             resource={activeResource}
@@ -349,13 +345,13 @@ function BranchBooking({ branchId }: { branchId: string }) {
 
       {validSelected.length > 0 && (
         <>
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 p-3 backdrop-blur lg:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-30 bg-ink p-3 text-white lg:hidden">
             <div className="mx-auto flex max-w-5xl items-center gap-3">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium">
                   {service?.name ?? activeResource?.name} · {validSelected[0]}
                 </p>
-                <p className="text-stone-600">{formatRupiah(estimate)}</p>
+                <p>{formatRupiah(estimate)}</p>
               </div>
               <Button onClick={() => document.getElementById("checkout")?.scrollIntoView({ behavior: "smooth" })}>Isi data</Button>
             </div>
@@ -406,36 +402,33 @@ function SlotButton({
       data-slot={slot.startTime}
       data-state={tooShort ? "too_short" : slot.state}
       className={cx(
-        "rounded-md border px-2 py-2.5 text-center transition-colors",
-        selected && "border-brand bg-brand text-white",
-        !selected && available && "border-stone-200 bg-white hover:border-brand",
-        !available && "cursor-not-allowed border-stone-100 bg-stone-100 text-stone-500",
-        slot.state === "held" && "border-dashed border-[#d9a441] bg-[#fffdf5] text-[#7a3a0c]",
+        "px-4 py-4 text-left transition-[transform,background-color] duration-150 enabled:active:scale-[0.97]",
+        selected && "bg-brand text-white",
+        !selected && available && "bg-stone-100 hover:bg-ball",
+        !available && "cursor-not-allowed bg-white text-stone-500 [&>:first-child]:line-through",
+        slot.state === "held" && "bg-[#fff3cc] text-[#7a3a0c]",
       )}
     >
-      <span className="block text-sm font-medium tabular-nums">
-        {slot.startTime}
-        <span className={cx("font-normal", selected ? "text-white/75" : "text-stone-500")}>–{endTime}</span>
-      </span>
-      <span className={cx("mt-0.5 block truncate text-xs", selected ? "text-white/90" : available ? "text-stone-600" : "")}>{sub}</span>
+      <span className="display block text-[34px] leading-none">{slot.startTime}</span>
+      <span className="mt-1.5 block truncate text-sm">{available ? `${sub}, s.d. ${endTime}` : sub}</span>
     </button>
   );
 }
 
 function Legend() {
   return (
-    <div className="mt-3 flex flex-wrap gap-4 text-xs text-stone-500">
+    <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
       <span className="flex items-center gap-1.5">
-        <span className="size-3 rounded border border-stone-300 bg-white" /> Kosong
+        <span className="size-3.5 bg-stone-200" /> Kosong
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="size-3 rounded bg-brand" /> Dipilih
+        <span className="size-3.5 bg-brand" /> Dipilih
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="size-3 rounded border border-dashed border-[#d9a441] bg-[#fffdf5]" /> Sedang dipesan orang lain
+        <span className="size-3.5 bg-[#ffe08a]" /> Sedang dipesan orang lain
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="size-3 rounded bg-stone-100" /> Penuh / tidak tersedia
+        <span className="line-through">19:00</span> Penuh atau tidak tersedia
       </span>
     </div>
   );
@@ -549,30 +542,30 @@ function Checkout(props: {
   }
 
   return (
-    <Card className="p-5">
-      <h2 className="font-semibold">Ringkasan booking</h2>
+    <div className="bg-stone-50 p-6 md:p-7">
+      <h2 className="display text-4xl">Ringkasan booking</h2>
       {props.selectionLost && (
         <div className="mt-3">
           <Alert tone="warning">Jam yang kamu pilih baru saja dipesan orang lain.</Alert>
         </div>
       )}
       {!hasSelection ? (
-        <p className="mt-3 text-sm text-stone-500">
+        <p className="mt-4">
           {service === null && !resource ? "Pilih jadwal untuk mulai booking." : "Pilih jam di jadwal untuk mulai booking."}
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-3 space-y-4">
-          <dl className="space-y-1 text-sm">
+        <form onSubmit={submit} className="mt-5 space-y-6">
+          <dl className="space-y-1.5">
             {service && <Row k={v.serviceLabel} v={service.name} />}
             <Row k={v.resource} v={resource!.name} />
             <Row k="Tanggal" v={formatDateId(date)} />
             <Row k="Jam" v={`${startTimes[0]}–${end}${service ? "" : ` (${startTimes.length} ${v.unit})`}`} />
           </dl>
 
-          <div className="space-y-3 border-t border-stone-100 pt-4">
+          <div className="space-y-4">
             {auth.status === "signed_out" && (
-              <p className="rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
-                <Link href={`/masuk?next=${encodeURIComponent(`/book/${branch.id}`)}`} className="font-medium text-brand underline">
+              <p className="text-sm">
+                <Link href={`/masuk?next=${encodeURIComponent(`/book/${branch.id}`)}`} className="font-semibold underline underline-offset-4">
                   Masuk
                 </Link>{" "}
                 supaya data terisi otomatis dan booking tersimpan di akun kamu.
@@ -599,20 +592,20 @@ function Checkout(props: {
                   autoComplete="off"
                   autoCapitalize="characters"
                 />
-                <Button type="button" variant="secondary" onClick={() => setVoucher(voucherInput.trim())} disabled={!voucherInput.trim()}>
+                <Button type="button" variant="secondary" className="h-12" onClick={() => setVoucher(voucherInput.trim())} disabled={!voucherInput.trim()}>
                   Pakai
                 </Button>
               </div>
             </Field>
           </div>
 
-          <dl className="space-y-1 border-t border-stone-100 pt-4 text-sm" data-testid="price-summary">
+          <dl className="space-y-1.5" data-testid="price-summary">
             <Row k="Subtotal" v={formatRupiah(q?.subtotal ?? props.estimate)} />
             {q?.discounts.map((d) => <Row key={d.label} k={d.label} v={<span className="text-[#1e7b4f] tabular-nums">−{formatRupiah(d.amount)}</span>} />)}
             <Row
               k="Total"
               v={
-                <strong className="inline-flex items-center gap-1.5" data-testid="total">
+                <strong className="inline-flex items-center gap-1.5 text-xl" data-testid="total">
                   {quoting && <Spinner className="size-3" />}
                   {formatRupiah(total)}
                 </strong>
@@ -621,8 +614,8 @@ function Checkout(props: {
           </dl>
 
           {total > 0 && (
-            <div role="radiogroup" aria-labelledby="pay-label" className="space-y-2 border-t border-stone-100 pt-4">
-              <p id="pay-label" className="mb-2 text-sm font-medium text-stone-700">
+            <div role="radiogroup" aria-labelledby="pay-label" className="space-y-2">
+              <p id="pay-label" className="mb-2 text-sm font-medium">
                 Pembayaran
               </p>
               {dp < total && (
@@ -636,17 +629,17 @@ function Checkout(props: {
           <Button type="submit" size="lg" className="w-full" loading={busy}>
             {total === 0 ? "Konfirmasi booking" : `Lanjut bayar ${formatRupiah(payFull ? total : dp)}`}
           </Button>
-          <p className="text-center text-xs text-stone-500">Jadwal ditahan 15 menit selama kamu membayar.</p>
+          <p className="text-sm">Jadwal ditahan 15 menit selama kamu membayar.</p>
         </form>
       )}
-    </Card>
+    </div>
   );
 }
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-stone-500">{k}</dt>
+      <dt className="text-stone-600">{k}</dt>
       <dd className="text-right text-stone-900">{v}</dd>
     </div>
   );
@@ -656,8 +649,8 @@ function PlanOption({ checked, onChange, title, sub }: { checked: boolean; onCha
   return (
     <label
       className={cx(
-        "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition",
-        checked ? "border-brand bg-brand-soft" : "border-stone-200 hover:border-stone-400",
+        "flex cursor-pointer items-start gap-3 border-2 bg-white p-3 text-sm transition-colors",
+        checked ? "border-brand" : "border-white hover:border-stone-300",
       )}
     >
       <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 accent-[var(--brand)]" />

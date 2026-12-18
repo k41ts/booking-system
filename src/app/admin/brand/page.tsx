@@ -47,7 +47,7 @@ function ProfileForm({ business }: { business: Business }) {
 
   return (
     <div className="max-w-xl space-y-4">
-      <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Profil bisnis</h1>
+      <h1 className="display pb-2 text-[40px]">Profil bisnis</h1>
       <p className="text-sm text-stone-600">
         Tampil di marketplace dan di halaman booking kamu. Kategori <strong>{v.label}</strong> diatur oleh tim platform.
       </p>

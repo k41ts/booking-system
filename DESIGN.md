@@ -1,33 +1,49 @@
-# DESIGN.md — Booking Online
+# DESIGN.md: Slotku
 
 Record of design decisions. Read this before changing the UI.
 
 ## Direction
 
-SaaS product UI in the "framed sheet" style (design-taste-frontend app draw, seed 877622706): a tinted L-frame (228px sidebar + 48px top bar on `--frame`, no rule between them) holds the content on a white sheet inset 8px right and bottom, radius 16, 1px border, no shadow. Colour goes on data (bookings, status, charts, the "now" line), not on chrome: primary buttons are near-black, the active nav item and selected pills are neutral grey. Each business carries its own `primaryColor`; `BusinessProvider` sets `--brand` on a wrapper, so the booking flow, the status page and the dashboard data take that business's colour. Slotku's own brand is `#1b6c80`. Nothing may hardcode a business's look.
+"Colour chapters" (design-taste-frontend draw, seed 640077232). The idea: **the hour on the clock is how you move through Slotku**. The hero is one day on fast-forward, the search is a sentence ending in an hour, the owner's case is an evening filling up, the closing question is an hour. Every public section is a full-bleed field, close to a screen tall, in one flat colour taken from the surfaces people book. Sections butt together: no gaps, no rules, no card grids.
+
+Redrawn from the dealt sheet, with reasons: the typeface (Archivo instead of Pilcrow Rounded, because condensed heavy figures read as shirt numbers and scoreboards, and it comes from Google Fonts), and the palette (its proportions kept, the colours taken from courts, felt and balls). The hero uses full-screen photographs instead of a flat field.
+
+Each business keeps its own `primaryColor`; `BusinessProvider` sets `--brand`, so the booking page, the status page and the dashboard data take that colour. Nothing may hardcode a business's look.
 
 ## Colour
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--frame` | `#f6f8f9` | sidebar and top bar ground |
-| stone scale (remapped in `@theme`) | 50 `#f9fbfc` · 100 `#f1f3f5` · 200 `#e8eaec` (borders) · 300 `#cdced1` (controls) · 500 `#66696c` · 600 `#5d5f60` (muted text) · 900 `#131416` (ink, primary button) | everything neutral |
-| `--brand` | per business, default `#1b6c80` | selection inside data, booking edges, now line, charts |
-| `.bg-brand-soft` | `color-mix(brand 10%, white)` | checked-in bookings, selected unit/service |
-| positive | `#1e7b4f` text · pill `#dcfae5`/`#04250e` | open now, discounts, confirmed |
-| negative | `#c4242a` · pill `#ffedea`/`#831c1e` | cancelled, refund, full |
-| warning | pill `#fffbeb`/`#92400e`; held slot dashed `#d9a441` on `#fffdf5` | waiting for payment |
-| neutral pill | `#ebedee`/`#353736` | done, source, weekly series |
+| `ink` | `#10131a` | text, footer, dashboard rail (`--frame`) |
+| `court` | `#1b45d6` | owner scene, primary button, payment page, Slotku's own brand |
+| `ball` | `#ffcb1f` | the action on dark or photo, chosen search values, filled hours, active nav item |
+| `clay` | `#cf3f2a` | "Kami yang input datanya" on /mitra |
+| `felt` | `#0b5a4b` | reserved for billiards |
+| category fields | `src/components/home/fields.ts` | category stage, venue row hover |
+| stone scale (remapped in `@theme`) | 50 `#f5f6f8` to 900 `#10131a` | neutrals for forms, rows and the dashboard |
+| `--brand` | per business | booking page header, selected slot, calendar edges, charts |
 
-Calendar cells encode state by form, not only colour: pending = dashed amber, confirmed = white with a 3px inset brand edge, checked in = brand-soft with the edge, completed = grey, conflict = red outline, blocked = hatching. Charts are single-series in the brand colour; the heatmap is one hue (its legend is the only gradient). No violet, no gradients, no glass.
+Text on a field is full ink or white, never grey. No violet, no glass. The only gradients are the scrim over the hero photos and the heatmap legend.
+
+Calendar cells encode state by form, not only colour: pending = dashed amber, confirmed = white with a 3px inset brand edge, checked in = brand-soft with the edge, completed = grey, conflict = red outline, blocked = hatching.
 
 ## Type
 
-IBM Plex Sans 400/500/600 (UI), IBM Plex Mono only for booking codes, VA numbers and voucher codes. Body 14px/20px. Page title 22px semibold (public hero 34–44px, booking page 28px), section 16px semibold, KPI 24–28px medium, small 12px. Tabular figures on every number. No eyebrows, no index numbers.
+Archivo only (variable, `wdth` axis). `.display` is the condensed heavy cut (stretch 70%, weight 800, leading 0.86) for headlines, business names and clock figures; normal width for everything else. Public body text 16 to 20px. The dashboard root has `.dense`: 14px text, 36px controls, 40px page titles. Headlines stay within two lines. No eyebrows, no index numbers, no monospace.
 
-## Shape, depth, spacing
+## Shape and space
 
-Radius: controls 6px (`rounded-md`), cards and photos 8px (`rounded-lg`), modals 12px, the dashboard sheet 16px. Flat surfaces, no shadows at rest; only menus, tooltips and dialogs float. KPIs sit in one bordered strip split by dividers, never as separate cards with icons. Tables are rules and alignment: grey 12px headers, right-aligned tabular numbers. Gaps and padding 24px in the dashboard; controls 32–36px high.
+Corners are square (2px on controls). Flat, no shadows at rest; only menus, tooltips and dialogs float. Public pages share one margin, `.gutter`. Selectable things on public pages are filled blocks, not outlined boxes: grey = available, brand = chosen, struck through = taken. The dashboard keeps ruled tables and one divided KPI strip.
+
+## Home
+
+1. `Hero`: seven hours, seven full-screen photos, wiping upward. The scene changes only after the next photo is decoded, so words never run ahead of the picture. The hour bar is the control; there is a pause button.
+2. `CategoryStage`: sticky; scrolling repaints the field and the photo for each of the ten categories.
+3. `Marketplace` (`#tempat`): "Mau … di … jam …". URL params `q`, `kategori`, `kota`, `jam`. Picking an hour reads live locks and shows free units per branch for the next time that hour comes round (`useFreeAt`); the link passes `?tanggal=` to the booking page.
+4. `FillScene`: an example Friday fills as you scroll. Every figure is summed from `BOOKINGS`, and the caption says it is an example. Also used on /mitra.
+5. `Ticket`, `Closing`, `PublicFooter`.
+
+Sign-in, partner login and "Cek booking" use `SplitPage`.
 
 ## Icons
 
@@ -35,34 +51,30 @@ Radius: controls 6px (`rounded-md`), cards and photos 8px (`rounded-lg`), modals
 
 ## Motion
 
-`--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`. Only these moments animate:
-- page content `fade-in` 200ms (4px rise),
-- modal enter via `@starting-style`: panel 220ms from `translateY(8px) scale(0.98)`, backdrop 180ms,
-- button press `scale(0.97)` 150ms,
-- hover reveals (opacity) and the branch-card arrow nudge.
+Curves: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`.
 
-All of it sits inside `prefers-reduced-motion: no-preference`. Hover styles rely on Tailwind v4, which gates `hover:` behind `(hover: hover)`.
+- GSAP ScrollTrigger: `useSteps` (category stage, owner scene), the hero's exit, the ticket's swing. Nothing is scroll-jacked; stages are `position: sticky`.
+- CSS: hero wipe and drift, rolling digits (`Digits`), `.rise` entrances on a view timeline (static where unsupported), row hover 180ms, press `scale(0.98)`.
+- The dashboard stays still apart from modals and the 200ms page fade.
+
+`prefers-reduced-motion`: the hero holds its first scene, and wipes, drift, rolling and rises are off. Scroll stages still change state, without transitions.
 
 ## Platform details
 
-- Inputs and selects are 16px below `sm` so iOS does not zoom; 14px from `sm` up.
-- Viewport: `viewport-fit=cover`, `interactive-widget=resizes-content`, theme colour = page background.
-- `::selection`, caret and `accent-color` use the brand; focus ring is a 2px brand outline with 2px offset.
+- Inputs are 16px on phones so iOS does not zoom.
+- Viewport: `viewport-fit=cover`, `interactive-widget=resizes-content`.
+- Focus ring is a 2px outline with 2px offset; the search gaps show a 4px ring.
 - Skip link "Langsung ke konten" on every page; each page has `<main id="main">`.
-- Modals are native `<dialog>` (focus trap, Esc, backdrop click) with `overscroll-behavior: contain`.
-
-## Home (public)
-
-A marketplace, not a landing page. Hero on a 12-column grid: headline "Cari jam kosong, langsung booking." with a subline from real counts and one integrated search bar (query + city + "Cari"; URL params `q`, `kategori`, `kota`), beside a 2x2 photo mosaic of categories with captions under the photos (hidden on phones). Then an underline tab row of categories with counts, a results line, and the venue grid (3 / 2 / 1). A venue card is a 3:2 photo, business name, branch · area · city (deduped), "mulai" price per unit, and a meta line with the category and today's hours with an open-now dot. One dark partner band links to /mitra. `PublicFooter` closes every public page. /mitra shows a real calendar fragment (`data-ui`) instead of stock pictures.
+- Modals and the phone menu are native `<dialog>`.
 
 ## Photos
 
-Every business, branch, unit and service has a real photo (`imageUrl`). Demo photos come from Pexels' CDN and are resized through `sized()` / `srcSet()` in `src/lib/image.ts`, rendered by `Photo` (plain `<img>`, lazy, `object-cover`). Photos with readable brand logos are excluded. Units are picked from a horizontal rail of photo cards; services show a square thumbnail.
+Every business, branch, unit and service has a real photo (`imageUrl`). Demo photos come from Pexels' CDN and are resized through `sized()` / `srcSet()` in `src/lib/image.ts`, rendered by `Photo`. The footer credits Pexels. Photos with readable brand logos are excluded.
 
 ## Components
 
-`src/components/ui.tsx`: `Button` (primary / secondary / ghost / danger, sm / md / lg, loading), `Field`, `Input`, `Select` (full width unless a `w-*` class is given), `Card`, `Badge`, `Alert` (error / info / success / warning, with live-region roles), `Modal`, `Spinner`, `PageLoading`, `ClientOnly`. Use these before writing new markup.
+`src/components/ui.tsx`: `Button` (primary / secondary / ghost / danger, sm / md / lg, loading), `Field`, `Input`, `Select`, `Card`, `Badge`, `Alert`, `Modal`, `Spinner`, `PageLoading`, `ClientOnly`. Use these before writing new markup.
 
 ## Wording
 
-Indonesian, casual-polite ("kamu"), task-first. Domain nouns come from `src/lib/vertical.ts` per category (Lapangan / Meja / Unit / Room / Studio / Kapster / Stylist, Paket / Layanan). Anything simulated says so plainly ("Simulasi · tanpa uang sungguhan", WA outbox "tidak benar-benar dikirim").
+Indonesian, casual-polite ("kamu"), task-first. Domain nouns come from `src/lib/vertical.ts` per category. Anything simulated says so plainly ("Simulasi, tanpa uang sungguhan"). No invented customers, quotes or business statistics.

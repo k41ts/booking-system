@@ -1,74 +1,116 @@
 "use client";
 
 import Link from "next/link";
-import { BrandMark } from "./brand";
+import { useRef } from "react";
+import { BrandMark, useBrand } from "./brand";
 import { useAuthState } from "./admin/session";
+import { IconClose, IconMenu } from "./icons";
+import { cx } from "./ui";
 
-export function PublicHeader() {
+const LINKS = [
+  { href: "/#tempat", label: "Cari tempat" },
+  { href: "/cek-booking", label: "Cek booking" },
+  { href: "/mitra", label: "Untuk pemilik usaha" },
+];
+
+/** `over` floats the bar on a full-bleed photo (white type, no ground of its own). */
+export function PublicHeader({ over }: { over?: boolean }) {
   const auth = useAuthState();
-  const link = "hidden rounded-md px-3 py-1.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900";
+  const menu = useRef<HTMLDialogElement>(null);
+  const solid = cx(
+    "inline-flex h-11 items-center px-5 font-semibold transition-[transform,background-color] duration-150 active:scale-[0.98]",
+    over ? "bg-white text-ink hover:bg-ball" : "bg-ink text-white hover:bg-court",
+  );
+
   return (
-    <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" className="mr-4 min-w-0" aria-label="Slotku, ke beranda">
-          <BrandMark size="sm" />
+    <header className={cx("z-20", over ? "absolute inset-x-0 top-0 text-white" : "relative bg-white text-ink")}>
+      <div className="gutter flex h-20 items-center gap-8">
+        <Link href="/" className="min-w-0" aria-label="Slotku, ke beranda">
+          <BrandMark />
         </Link>
-        <nav className="flex min-w-0 flex-1 items-center gap-0.5 text-sm" aria-label="Utama">
-          <Link href="/" className={`${link} sm:block`}>
-            Cari tempat
-          </Link>
-          <Link href="/cek-booking" className={`${link} sm:block`}>
-            Cek booking
-          </Link>
-          <Link href="/mitra" className={`${link} md:block`}>
-            Untuk pemilik usaha
-          </Link>
+        <nav className="hidden flex-1 items-center gap-7 md:flex" aria-label="Utama">
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="py-2 font-medium decoration-2 underline-offset-8 hover:underline">
+              {l.label}
+            </Link>
+          ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-2 text-sm">
+        <div className="ml-auto flex shrink-0 items-center gap-5">
           {auth.status === "staff" ? (
-            <Link href="/admin" className="inline-flex h-8 items-center rounded-md bg-stone-900 px-3 font-medium text-white hover:bg-stone-800">
+            <Link href="/admin" className={solid}>
               Dashboard
             </Link>
           ) : auth.status === "customer" ? (
-            <Link href="/akun" className="inline-flex h-8 items-center rounded-md border border-stone-300 px-3 font-medium text-stone-900 hover:bg-stone-50">
+            <Link href="/akun" className={solid}>
               Booking saya
             </Link>
           ) : (
             <>
-              <Link href="/masuk" className="inline-flex h-8 items-center rounded-md px-3 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+              <Link href="/masuk" className="hidden py-2 font-medium decoration-2 underline-offset-8 hover:underline md:block">
                 Masuk
               </Link>
-              <Link href="/daftar" className="inline-flex h-8 items-center rounded-md bg-stone-900 px-3 font-medium text-white hover:bg-stone-800">
+              <Link href="/daftar" className={solid}>
                 Daftar
               </Link>
             </>
           )}
+          <button type="button" className="-mr-2 flex size-11 items-center justify-center md:hidden" aria-label="Buka menu" onClick={() => menu.current?.showModal()}>
+            <IconMenu size={26} />
+          </button>
         </div>
       </div>
+
+      <dialog
+        ref={menu}
+        aria-label="Menu"
+        onClick={(e) => (e.target as HTMLElement).closest("a") && menu.current?.close()}
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-court p-0 text-white"
+      >
+        <div className="gutter flex h-20 items-center justify-between">
+          <BrandMark />
+          <button type="button" className="-mr-2 flex size-11 items-center justify-center" aria-label="Tutup menu" onClick={() => menu.current?.close()}>
+            <IconClose size={26} />
+          </button>
+        </div>
+        <nav className="gutter mt-10 flex flex-col gap-6" aria-label="Menu utama">
+          {[...LINKS, ...(auth.status === "signed_out" ? [{ href: "/masuk", label: "Masuk" }] : [])].map((l) => (
+            <Link key={l.href} href={l.href} className="display text-[13vw]">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </dialog>
     </header>
   );
 }
 
 export function PublicFooter() {
+  const brand = useBrand();
+  const link = "w-fit underline-offset-4 hover:underline";
   return (
-    <footer className="mt-24 border-t border-stone-200">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm text-stone-600 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-        <div className="max-w-xs">
-          <BrandMark size="sm" />
-          <p className="mt-3">Booking lapangan, meja, room, studio dan kursi barber tanpa chat admin.</p>
-        </div>
-        <nav className="grid grid-cols-2 gap-x-12 gap-y-2" aria-label="Footer">
-          <Link href="/" className="hover:text-stone-900">Cari tempat</Link>
-          <Link href="/mitra" className="hover:text-stone-900">Gabung jadi mitra</Link>
-          <Link href="/cek-booking" className="hover:text-stone-900">Cek booking</Link>
-          <Link href="/login" className="hover:text-stone-900">Masuk dashboard</Link>
+    <footer className="overflow-hidden bg-ink text-white">
+      <div className="gutter grid gap-10 pt-16 sm:grid-cols-2 lg:grid-cols-12 md:pt-24">
+        <p className="max-w-[26ch] text-2xl leading-8 font-semibold lg:col-span-6">Booking lapangan, meja, room, studio dan kursi barber tanpa chat admin.</p>
+        <nav className="flex flex-col gap-2.5 text-lg lg:col-span-2" aria-label="Pelanggan">
+          <Link href="/#tempat" className={link}>Cari tempat</Link>
+          <Link href="/cek-booking" className={link}>Cek booking</Link>
+          <Link href="/daftar" className={link}>Buat akun</Link>
         </nav>
-        <p className="text-xs text-stone-500 sm:text-right">
-          Demo · pembayaran disimulasikan
-          <br />
-          Foto: <a href="https://www.pexels.com/license/" className="underline hover:text-stone-900">Pexels</a>
+        <nav className="flex flex-col gap-2.5 text-lg lg:col-span-2" aria-label="Mitra">
+          <Link href="/mitra" className={link}>Gabung jadi mitra</Link>
+          <Link href="/login" className={link}>Masuk dashboard</Link>
+        </nav>
+        <p className="text-base lg:col-span-2">
+          Versi demo, pembayaran disimulasikan. Foto dari{" "}
+          <a href="https://www.pexels.com/license/" className="underline underline-offset-4">
+            Pexels
+          </a>
+          .
         </p>
       </div>
+      <p className="display gutter mt-10 -mb-[0.1em] text-[41vw] leading-[0.8] whitespace-nowrap text-ball md:mt-14" aria-hidden>
+        {brand.businessName}
+      </p>
     </footer>
   );
 }

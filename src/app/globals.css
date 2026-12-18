@@ -1,33 +1,40 @@
 @import "tailwindcss";
 
-/* Framed-sheet style (DESIGN.md): neutral chrome, a white sheet, colour on data.
-   The stone scale is remapped to the style's cool greys so every screen shares
-   one set of surfaces, lines and text tiers. */
+/* Colour chapters (DESIGN.md): flat fields named after the surfaces people book.
+   The stone scale is the shared neutral for forms and the dashboard. */
 :root {
-  --brand: #1b6c80;
+  --brand: #1b45d6;
   --background: #ffffff;
-  --foreground: #131416;
-  --frame: #f6f8f9;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --foreground: #10131a;
+  --frame: #10131a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @theme {
-  --color-stone-50: #f9fbfc;
-  --color-stone-100: #f1f3f5;
-  --color-stone-200: #e8eaec;
-  --color-stone-300: #cdced1;
-  --color-stone-400: #9b9ea2;
-  --color-stone-500: #66696c;
-  --color-stone-600: #5d5f60;
-  --color-stone-700: #3c3e40;
-  --color-stone-800: #232527;
-  --color-stone-900: #131416;
-  --color-stone-950: #0b0c0d;
+  --color-ink: #10131a;
+  --color-court: #1b45d6;
+  --color-ball: #ffcb1f;
+  --color-clay: #cf3f2a;
+  --color-felt: #0b5a4b;
 
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 12px;
+  --color-stone-50: #f5f6f8;
+  --color-stone-100: #eceef2;
+  --color-stone-200: #dfe2e8;
+  --color-stone-300: #c3c8d1;
+  --color-stone-400: #8f96a3;
+  --color-stone-500: #5f6672;
+  --color-stone-600: #4d545f;
+  --color-stone-700: #353b45;
+  --color-stone-800: #1f242d;
+  --color-stone-900: #10131a;
+  --color-stone-950: #090b10;
+
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
 }
 
 @theme inline {
@@ -35,8 +42,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-frame: var(--frame);
-  --font-sans: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-archivo);
 }
 
 /* Mobile baseline: no tap flash, no font inflation, no double-tap delay. */
@@ -59,8 +66,8 @@ summary {
 }
 
 body {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 24px;
   background: var(--background);
   color: var(--foreground);
   caret-color: var(--brand);
@@ -130,5 +137,235 @@ dialog::backdrop {
     @starting-style {
       background-color: rgb(0 0 0 / 0);
     }
+  }
+}
+
+/* ---------------------------------------------------------------- display */
+
+/* One family, two widths: condensed heavy for headlines and clock figures. */
+.display {
+  font-stretch: 70%;
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.gutter {
+  padding-inline: clamp(1.25rem, 2.8vw, 3rem);
+}
+
+/* Clock digits: a 0-9 strip slides inside a one-line window. */
+.digit {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  clip-path: inset(0); /* unlike overflow, this keeps the text baseline */
+}
+.digit > span {
+  position: absolute;
+  inset: 0 0 auto;
+  display: block;
+  transition: transform 700ms var(--ease-in-out);
+}
+.digit > span > span {
+  display: block;
+  height: 1em;
+}
+
+/* ------------------------------------------------------------------- hero */
+
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  clip-path: inset(100% 0 0 0);
+}
+.hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-photo[data-state="prev"] {
+  z-index: 1;
+  clip-path: inset(0);
+}
+.hero-photo[data-state="on"] {
+  z-index: 2;
+  clip-path: inset(0);
+}
+.hero-tick i {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hero-tick[data-state="done"] i {
+  transform: none;
+}
+
+/* ------------------------------------------------------------- fill scene */
+
+/* Phone: hours run down, courts across. From md the timetable lies on its side. */
+.fill-grid {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: 44px repeat(var(--courts), minmax(0, 1fr));
+  grid-template-rows: 24px repeat(var(--hours), minmax(0, 1fr));
+}
+.fill-grid > [data-c] {
+  grid-column: calc(var(--c) + 2);
+  grid-row: calc(var(--h) + 2) / span var(--l);
+}
+.fill-grid > [data-hour] {
+  grid-column: 1;
+  grid-row: calc(var(--h) + 2);
+}
+.fill-grid > [data-court] {
+  grid-column: calc(var(--c) + 2);
+  grid-row: 1;
+}
+.fill-slot {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 420ms var(--ease-out);
+}
+@media (min-width: 768px) {
+  .fill-grid {
+    grid-template-columns: 104px repeat(var(--hours), minmax(0, 1fr));
+    grid-template-rows: 28px repeat(var(--courts), minmax(0, 1fr));
+  }
+  .fill-grid > [data-c] {
+    grid-row: calc(var(--c) + 2);
+    grid-column: calc(var(--h) + 2) / span var(--l);
+  }
+  .fill-grid > [data-hour] {
+    grid-row: 1;
+    grid-column: calc(var(--h) + 2);
+  }
+  .fill-grid > [data-court] {
+    grid-row: calc(var(--c) + 2);
+    grid-column: 1;
+  }
+  .fill-slot {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+.fill-slot[data-on="true"] {
+  clip-path: inset(0);
+}
+
+/* --------------------------------------------------------- category stage */
+
+.cat-photo {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 600ms var(--ease-in-out);
+}
+.cat-photo[data-on="true"] {
+  clip-path: inset(0);
+}
+
+/* ------------------------------------------------------------- venue rows */
+
+.venue-row {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.venue-row .venue-shift {
+  transition: transform 260ms var(--ease-out);
+}
+.venue-row:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .venue-row:hover {
+    background: var(--field);
+    color: var(--field-ink);
+  }
+  .venue-row:hover .venue-shift {
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-photo[data-state="on"] {
+    animation: hero-wipe 1100ms var(--ease-in-out);
+  }
+  .hero-photo[data-state="on"] img {
+    animation: hero-drift 9s linear both;
+  }
+  .hero-photo[data-first] {
+    animation: none;
+  }
+  .hero-tick[data-state="on"] i {
+    animation: tick var(--dwell) linear both;
+  }
+  .hero[data-paused="true"] .hero-tick i {
+    animation-play-state: paused;
+  }
+  .word-in {
+    animation: word-in 800ms 160ms var(--ease-out) both;
+  }
+  @keyframes hero-wipe {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes hero-drift {
+    from {
+      transform: scale(1.12);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes tick {
+    to {
+      transform: none;
+    }
+  }
+  @keyframes word-in {
+    from {
+      transform: translateY(105%);
+    }
+  }
+
+  /* Parts of a section rise as they enter; without support they are simply there. */
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(36px);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .digit > span,
+  .fill-slot,
+  .cat-photo,
+  .venue-row .venue-shift {
+    transition: none;
+  }
+  .hero-tick[data-state="on"] i {
+    transform: none;
+  }
+}
+
+/* The dashboard is worked in all day: tighter controls than the public pages. */
+.dense :is(input, select):not([type="checkbox"], [type="radio"], [type="color"]) {
+  height: 2.25rem;
+  font-size: 0.875rem;
+}
+@media (max-width: 639px) {
+  .dense :is(input, select):not([type="checkbox"], [type="radio"], [type="color"]) {
+    font-size: 1rem; /* below 16px iOS zooms the page on focus */
   }
 }

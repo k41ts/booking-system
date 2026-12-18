@@ -26,7 +26,7 @@ export function ClientOnly({ children }: { children: ReactNode }) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-stone-900 text-white hover:bg-stone-800",
+  primary: "bg-court text-white hover:bg-[#1537b0]",
   secondary: "bg-white text-stone-900 border border-stone-300 hover:bg-stone-50",
   ghost: "text-stone-700 hover:bg-stone-100",
   danger: "bg-white text-red-700 border border-red-300 hover:bg-red-50",
@@ -44,7 +44,7 @@ export const Button = forwardRef<
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-[transform,background-color,border-color] duration-150 select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
         size === "sm" && "h-8 px-3 text-sm",
         size === "md" && "h-9 px-3.5 text-sm",
-        size === "lg" && "h-11 px-5 text-[15px]",
+        size === "lg" && "h-13 px-6 text-base font-semibold",
         VARIANTS[variant],
         className,
       )}
@@ -74,7 +74,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 const widthDefault = (className?: string) => !/(^|\s)w-/.test(className ?? "") && "w-full";
 
 const inputCls =
-  "rounded-md border border-stone-300 bg-white px-3 h-9 text-base sm:text-sm text-stone-900 placeholder:text-stone-500 outline-none transition-[border-color,box-shadow] focus-visible:border-stone-900 focus-visible:ring-2 focus-visible:ring-stone-900/10 focus-visible:outline-none disabled:bg-stone-100 disabled:text-stone-500";
+  "rounded-md border border-stone-300 bg-white px-3 h-12 text-base text-stone-900 placeholder:text-stone-500 outline-none transition-[border-color,box-shadow] focus-visible:border-court focus-visible:ring-2 focus-visible:ring-court/25 focus-visible:outline-none disabled:bg-stone-100 disabled:text-stone-500";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },

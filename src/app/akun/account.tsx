@@ -15,7 +15,7 @@ import { effectiveStatus } from "@/lib/booking/status";
 import { clientAuth, clientDb } from "@/lib/firebase/client";
 import { formatDateId, formatRupiah, jakartaNow } from "@/lib/time";
 import type { Booking, CustomerProfile } from "@/lib/types";
-import { useVenues } from "../marketplace";
+import { useVenues } from "@/lib/client/venues";
 
 export function Account() {
   const auth = useAuthState();
@@ -64,8 +64,8 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
     <div className="space-y-8">
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-9 font-semibold tracking-tight">Halo, {profile.data?.name?.split(" ")[0] ?? "kamu"}</h1>
-          <p className="text-sm text-stone-600">
+          <h1 className="display text-7xl md:text-8xl">Halo, {profile.data?.name?.split(" ")[0] ?? "kamu"}</h1>
+          <p className="mt-5 text-base">
             {email}
             {profile.data?.phone && ` · ${profile.data.phone}`}
           </p>
@@ -83,7 +83,7 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
       {(editing || !profile.data) && <ProfileForm initial={profile.data} onDone={() => setEditing(false)} />}
 
       <section aria-labelledby="upcoming" className="space-y-3">
-        <h2 id="upcoming" className="text-base font-semibold">
+        <h2 id="upcoming" className="text-2xl font-bold tracking-tight">
           Akan datang <span className="font-normal text-stone-500">{upcoming.length}</span>
         </h2>
         {upcoming.length === 0 ? (
@@ -104,7 +104,7 @@ function CustomerHome({ uid, email }: { uid: string; email: string }) {
 
       {past.length > 0 && (
         <section aria-labelledby="history" className="space-y-3">
-          <h2 id="history" className="text-base font-semibold">
+          <h2 id="history" className="text-2xl font-bold tracking-tight">
             Riwayat <span className="font-normal text-stone-500">{past.length}</span>
           </h2>
           <ul className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200">

@@ -39,7 +39,7 @@ export default function StaffPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Staf</h1>
+        <h1 className="display pb-2 text-[40px]">Staf</h1>
         <Button size="sm" onClick={() => setEditing({ mode: "new" })}>
           <IconPlus /> Tambah staf
         </Button>

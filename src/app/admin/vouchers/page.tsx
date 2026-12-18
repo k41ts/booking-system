@@ -29,7 +29,7 @@ export default function VouchersPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">Voucher</h1>
+          <h1 className="display pb-2 text-[40px]">Voucher</h1>
           <p className="text-sm text-stone-600">Kode promo untuk booking online dan kasir. Kuota dihitung aman walau dipakai bersamaan.</p>
         </div>
         <Button

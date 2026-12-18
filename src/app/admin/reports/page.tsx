@@ -48,7 +48,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="mr-auto text-[22px] leading-7 font-semibold tracking-tight">Laporan</h1>
+        <h1 className="mr-auto display pb-2 text-[40px]">Laporan</h1>
         {s.can("owner") && (
           <Field label="Cakupan">
             <Select value={scope} onChange={(e) => setScope(e.target.value as Scope)} className="w-44">

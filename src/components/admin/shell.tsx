@@ -91,17 +91,17 @@ function Frame({ children }: { children: ReactNode }) {
         const Icon = n.icon;
         return (
           <div key={n.href}>
-            {n.section && <p className="mt-5 mb-1 px-2.5 text-xs text-stone-500">{n.section}</p>}
+            {n.section && <p className="mt-5 mb-1 px-2.5 text-xs text-stone-400">{n.section}</p>}
             <Link
               href={n.href}
               onClick={() => setMenuOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cx(
                 "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors",
-                active ? "bg-[#e9ebed] text-stone-900" : "text-stone-600 hover:bg-[#eef0f2] hover:text-stone-900",
+                active ? "bg-ball font-semibold text-ink" : "text-stone-300 hover:bg-white/10 hover:text-white",
               )}
             >
-              <span className={active ? "text-stone-900" : "text-stone-500"}>
+              <span>
                 <Icon size={16} />
               </span>
               {n.label}
@@ -129,7 +129,7 @@ function Frame({ children }: { children: ReactNode }) {
           ))}
         </Select>
       ) : (
-        <div className="flex h-9 items-center rounded-md px-1.5">
+        <div className="flex h-9 items-center rounded-md px-1.5 text-white">
           <BrandMark size="sm" business={s.business} />
         </div>
       )}
@@ -137,9 +137,9 @@ function Frame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-dvh flex-1 bg-frame">
+    <div className="dense flex min-h-dvh flex-1 bg-frame text-sm">
       <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 flex-col px-3 pt-3 pb-4 lg:flex">
-        <Link href="/admin" className="flex h-9 items-center px-2.5" aria-label="Slotku, ke kalender">
+        <Link href="/admin" className="flex h-9 items-center px-2.5 text-white" aria-label="Slotku, ke kalender">
           <BrandMark size="sm" />
         </Link>
         <div className="mt-3">{scope}</div>
@@ -150,18 +150,18 @@ function Frame({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-12 min-w-0 shrink-0 items-center gap-2 bg-frame px-3 lg:static lg:px-1 lg:pr-3">
           <button
-            className="-ml-1 rounded-md p-1.5 text-stone-700 hover:bg-[#eef0f2] lg:hidden"
+            className="-ml-1 rounded-md p-1.5 text-white hover:bg-white/10 lg:hidden"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Menu"
             aria-expanded={menuOpen}
           >
             <IconMenu size={20} />
           </button>
-          <span className="lg:hidden">
+          <span className="text-white lg:hidden">
             <BrandMark size="sm" />
           </span>
           <div className="ml-auto flex min-w-0 items-center gap-2 lg:ml-0">
-            <label className="hidden text-sm text-stone-500 sm:block" htmlFor="branch-select">
+            <label className="hidden text-sm text-stone-300 sm:block" htmlFor="branch-select">
               Cabang
             </label>
             {s.branches.length > 0 ? (
@@ -181,20 +181,20 @@ function Frame({ children }: { children: ReactNode }) {
                 ))}
               </Select>
             ) : (
-              <span className="text-sm text-stone-500">Belum ada cabang</span>
+              <span className="text-sm text-stone-300">Belum ada cabang</span>
             )}
           </div>
           <Link
             href={s.branchId ? `/book/${s.branchId}` : "/"}
             target="_blank"
             aria-label="Buka halaman booking pelanggan"
-            className="hidden shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm text-stone-600 hover:bg-[#eef0f2] hover:text-stone-900 sm:inline-flex lg:ml-auto"
+            className="hidden shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm text-stone-300 hover:bg-white/10 hover:text-white sm:inline-flex lg:ml-auto"
           >
             Halaman booking <IconExternal size={14} />
           </Link>
         </header>
         {menuOpen && (
-          <div className="flex flex-col gap-4 border-y border-stone-200 bg-frame p-3 lg:hidden">
+          <div className="flex flex-col gap-4 bg-frame p-3 lg:hidden">
             {scope}
             {navList}
             <UserBox />
@@ -202,7 +202,7 @@ function Frame({ children }: { children: ReactNode }) {
         )}
         <main
           id="main"
-          className="min-w-0 flex-1 bg-white px-4 py-5 lg:mr-2 lg:mb-2 lg:rounded-[16px] lg:border lg:border-stone-200 lg:px-6 lg:py-6"
+          className="min-w-0 flex-1 bg-white px-4 py-5 lg:px-8 lg:py-7"
         >
           {children}
         </main>
@@ -216,14 +216,14 @@ function UserBox() {
   const name = s.user.displayName || s.user.email || "";
   return (
     <div className="mt-4 flex items-center gap-2.5 px-2.5 pt-2">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e3e6e8] text-xs font-medium text-stone-700">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ball text-xs font-bold text-ink">
         {name.slice(0, 1).toUpperCase()}
       </span>
       <div className="min-w-0 flex-1 text-sm leading-tight">
-        <p className="truncate font-medium text-stone-900">{name}</p>
-        <p className="truncate text-xs text-stone-500">{ROLE_LABEL[s.role]}</p>
+        <p className="truncate font-medium text-white">{name}</p>
+        <p className="truncate text-xs text-stone-400">{ROLE_LABEL[s.role]}</p>
       </div>
-      <button onClick={s.logout} className="rounded-md p-1.5 text-stone-500 hover:bg-[#eef0f2] hover:text-stone-900" aria-label="Keluar" title="Keluar">
+      <button onClick={s.logout} className="rounded-md p-1.5 text-stone-300 hover:bg-white/10 hover:text-white" aria-label="Keluar" title="Keluar">
         <IconLogout size={16} />
       </button>
     </div>

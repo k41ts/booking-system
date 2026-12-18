@@ -70,20 +70,20 @@ export function PayPage({ paymentId }: { paymentId: string }) {
   return (
     <div className="fade-in w-full max-w-md">
       <div className="mb-3 flex items-center justify-between text-xs">
-        <span className="flex items-center gap-1.5 font-semibold text-stone-700">
-          <IconShieldCheck className="text-emerald-700" />
+        <span className="flex items-center gap-1.5 font-semibold text-white">
+          <IconShieldCheck />
           Pembayaran aman
         </span>
-        <span className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800">Simulasi · tanpa uang sungguhan</span>
+        <span className="bg-ball px-2 py-1 font-semibold text-ink">Simulasi, tanpa uang sungguhan</span>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+      <div className="overflow-hidden bg-white">
         <div className="border-b border-stone-100 p-5">
           <p className="text-sm text-stone-500">{charge.merchant}</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums" data-testid="pay-amount">
+          <p className="display mt-3 text-7xl" data-testid="pay-amount">
             {formatRupiah(charge.amount)}
           </p>
-          <p className="mt-1 text-xs text-stone-500">
+          <p className="mt-4 text-sm text-stone-600">
             {charge.type === "full" ? "Pembayaran lunas" : "DP"} · {charge.bookingCode} · {charge.item}
           </p>
           {open && (
@@ -194,7 +194,7 @@ export function PayPage({ paymentId }: { paymentId: string }) {
           </>
         )}
       </div>
-      <button onClick={() => router.push(`/booking/${charge.bookingId}`)} className="mt-4 w-full text-center text-sm text-stone-500 hover:text-stone-800">
+      <button onClick={() => router.push(`/booking/${charge.bookingId}`)} className="mt-5 w-full text-center font-medium text-white underline underline-offset-4">
         Bayar nanti, kembali ke booking
       </button>
     </div>
