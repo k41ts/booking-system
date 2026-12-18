@@ -11,7 +11,7 @@ export function SplitPage({ photo, line, children }: { photo: number; line: stri
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={sized(`https://images.pexels.com/photos/${photo}/pexels-photo-${photo}.jpeg`, 1600)} alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-ink/45" aria-hidden />
-        <Link href="/" className="relative w-fit" aria-label="Slotku, kembali ke beranda">
+        <Link href="/" className="relative w-fit" aria-label="Booking Cuy, kembali ke beranda">
           <BrandMark />
         </Link>
         <p className="display relative max-w-[9ch] text-[15vw] md:text-[min(9vw,20vh)]">{line}</p>

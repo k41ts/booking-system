@@ -1,6 +1,6 @@
 import type { Brand } from "./types";
 
-export const DEFAULT_BRAND_NAME = "Slotku";
+export const DEFAULT_BRAND_NAME = "Booking Cuy";
 
 export const DEFAULT_BRAND: Brand = {
   businessName: DEFAULT_BRAND_NAME,

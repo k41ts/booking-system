@@ -25,7 +25,7 @@ export function PublicHeader({ over }: { over?: boolean }) {
   return (
     <header className={cx("z-20", over ? "absolute inset-x-0 top-0 text-white" : "relative bg-white text-ink")}>
       <div className="gutter flex h-20 items-center gap-8">
-        <Link href="/" className="min-w-0" aria-label="Slotku, ke beranda">
+        <Link href="/" className="min-w-0" aria-label="Booking Cuy, ke beranda">
           <BrandMark />
         </Link>
         <nav className="hidden flex-1 items-center gap-7 md:flex" aria-label="Utama">
@@ -108,7 +108,12 @@ export function PublicFooter() {
           .
         </p>
       </div>
-      <p className="display gutter mt-10 -mb-[0.1em] text-[41vw] leading-[0.8] whitespace-nowrap text-ball md:mt-14" aria-hidden>
+      {/* Sized by the name's length, so any name set in the dashboard spans the page. */}
+      <p
+        className="display gutter mt-10 pb-[0.1em] leading-none whitespace-nowrap text-ball md:mt-14"
+        style={{ fontSize: `${Math.min(41, 218 / brand.businessName.length)}vw` }}
+        aria-hidden
+      >
         {brand.businessName}
       </p>
     </footer>

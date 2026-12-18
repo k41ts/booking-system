@@ -16,7 +16,7 @@ export const FIELDS: Record<Vertical, { bg: string; ink: string; photo: string; 
   salon: { bg: "#f4d6cd", ink: "#10131a", photo: px(1654834), line: "Potong, warna, perawatan. Stylist dan jamnya kamu yang tentukan." },
 };
 
-/** One day on Slotku: what people book as the hours go by. */
+/** One day on Booking Cuy: what people book as the hours go by. */
 export const DAY: { time: string; what: string; category: Vertical; photo: string; position?: string }[] = [
   { time: "07:00", what: "main badminton", category: "badminton", photo: px(8796050), position: "50% 25%" },
   { time: "10:00", what: "potong rambut", category: "barbershop", photo: px(19664876) },

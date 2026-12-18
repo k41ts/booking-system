@@ -50,7 +50,7 @@ export function FillScene({ cta = true }: { cta?: boolean }) {
               hangus tiap malam
             </h2>
             <p className="mt-4 max-w-[54ch] md:mt-6 text-base md:text-lg md:leading-7">
-              Lapangan yang kosong jam 8 malam tidak bisa dijual besok pagi. Slotku menjualnya sebelum lewat, tanpa admin yang balas chat.
+              Lapangan yang kosong jam 8 malam tidak bisa dijual besok pagi. Booking Cuy menjualnya sebelum lewat, tanpa admin yang balas chat.
             </p>
           </div>
           <div className="md:col-span-6 md:text-right" role="img" aria-label={`${slots} dari ${TOTAL} jam terisi, ${money}`}>

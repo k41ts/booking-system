@@ -88,7 +88,7 @@ export function Hero() {
 
       <div className="hero-copy gutter relative z-[4]">
         <h1 className="display text-[25vw] md:text-[min(15.5vw,31svh)]">
-          <span className="sr-only">Slotku: booking jam kosong di lapangan, biliar, studio dan barbershop</span>
+          <span className="sr-only">Booking Cuy: booking jam kosong di lapangan, biliar, studio dan barbershop</span>
           <span className="block whitespace-nowrap" aria-hidden>
             <span className="max-md:hidden">Jam </span>
             <Digits value={scene.time} />
@@ -101,7 +101,7 @@ export function Hero() {
         </h1>
         <div className="mt-5 flex flex-col gap-5 md:mt-6 md:flex-row md:items-center md:justify-between md:gap-12">
           <p className="max-w-[58ch] text-lg leading-7 md:text-xl md:leading-8">
-            Slotku mengumpulkan jam kosong dari lapangan, meja biliar, studio, sampai kursi barber. Pilih jamnya, bayar DP, datang.
+            Booking Cuy mengumpulkan jam kosong dari lapangan, meja biliar, studio, sampai kursi barber. Pilih jamnya, bayar DP, datang.
           </p>
           <Link
             href={`/?kategori=${scene.category}&jam=${scene.time}#tempat`}

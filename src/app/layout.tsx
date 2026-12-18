@@ -7,7 +7,7 @@ import "./globals.css";
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
-  title: "Slotku",
+  title: "Booking Cuy",
   description: "Cari dan booking lapangan, meja biliar, studio, sampai barbershop. Pilih jam kosong, bayar DP, langsung terkonfirmasi.",
 };
 

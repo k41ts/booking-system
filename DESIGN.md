@@ -1,10 +1,10 @@
-# DESIGN.md: Slotku
+# DESIGN.md: Booking Cuy
 
 Record of design decisions. Read this before changing the UI.
 
 ## Direction
 
-"Colour chapters" (design-taste-frontend draw, seed 640077232). The idea: **the hour on the clock is how you move through Slotku**. The hero is one day on fast-forward, the search is a sentence ending in an hour, the owner's case is an evening filling up, the closing question is an hour. Every public section is a full-bleed field, close to a screen tall, in one flat colour taken from the surfaces people book. Sections butt together: no gaps, no rules, no card grids.
+"Colour chapters" (design-taste-frontend draw, seed 640077232). The idea: **the hour on the clock is how you move through Booking Cuy**. The hero is one day on fast-forward, the search is a sentence ending in an hour, the owner's case is an evening filling up, the closing question is an hour. Every public section is a full-bleed field, close to a screen tall, in one flat colour taken from the surfaces people book. Sections butt together: no gaps, no rules, no card grids.
 
 Redrawn from the dealt sheet, with reasons: the typeface (Archivo instead of Pilcrow Rounded, because condensed heavy figures read as shirt numbers and scoreboards, and it comes from Google Fonts), and the palette (its proportions kept, the colours taken from courts, felt and balls). The hero uses full-screen photographs instead of a flat field.
 
@@ -15,7 +15,7 @@ Each business keeps its own `primaryColor`; `BusinessProvider` sets `--brand`, s
 | Token | Value | Use |
 | --- | --- | --- |
 | `ink` | `#10131a` | text, footer, dashboard rail (`--frame`) |
-| `court` | `#1b45d6` | owner scene, primary button, payment page, Slotku's own brand |
+| `court` | `#1b45d6` | owner scene, primary button, payment page, Booking Cuy's own brand |
 | `ball` | `#ffcb1f` | the action on dark or photo, chosen search values, filled hours, active nav item |
 | `clay` | `#cf3f2a` | "Kami yang input datanya" on /mitra |
 | `felt` | `#0b5a4b` | reserved for billiards |

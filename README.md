@@ -1,4 +1,4 @@
-# Slotku: marketplace booking (demo)
+# Booking Cuy: marketplace booking (demo)
 
 Satu tempat buat booking apa pun yang disewa per jam atau per sesi: **futsal & mini soccer, padel, badminton, tenis, biliar, rental PS, karaoke, studio foto, barbershop, salon**. Pelanggan bisa cari, filter, dan booking di semua bisnis dari satu halaman. Setiap bisnis punya dashboard sendiri dengan cabang, staf, harga, member dan voucher.
 

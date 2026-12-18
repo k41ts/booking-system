@@ -139,7 +139,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="dense flex min-h-dvh flex-1 bg-frame text-sm">
       <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 flex-col px-3 pt-3 pb-4 lg:flex">
-        <Link href="/admin" className="flex h-9 items-center px-2.5 text-white" aria-label="Slotku, ke kalender">
+        <Link href="/admin" className="flex h-9 items-center px-2.5 text-white" aria-label="Booking Cuy, ke kalender">
           <BrandMark size="sm" />
         </Link>
         <div className="mt-3">{scope}</div>
